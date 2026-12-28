@@ -25,7 +25,7 @@ from league import ROOT, Problem, folder, settings
 
 DIST = Path(os.environ.get("DIST_DIR") or ROOT / "dist")
 PHOTO_TYPES = {".jpg", ".jpeg", ".png", ".heic", ".heif", ".webp"}
-PAGES = ["home", "season", "press", "years", "all", "radar", "playoffs", "draft", "waivers", "luck", "rivals", "deals", "managers", "lore"]
+PAGES = ["home", "season", "press", "years", "all", "wall", "swap", "goat", "radar", "playoffs", "draft", "waivers", "luck", "rivals", "deals", "managers", "lore"]
 SOURCES = {"espn": "Records, scores and moves come from ESPN and are checked against its standings.",
            "sleeper": "Records, scores and moves come from Sleeper and are checked against its standings.",
            "demo": "This is a demo. Every person, player and score in it is made up."}

@@ -54,7 +54,7 @@ rule = "worst_record"
 # called = "Sammy"          # optional, shown instead of the first name
 # story = "It started with a bad trade."
 
-# Reword page headlines: leaders, years, all, radar, playoffs, rivals, managers, lore, champion
+# Reword page headlines: leaders, years, all, wall, swap, goat, radar, playoffs, rivals, managers, lore, champion
 # [headlines]
 # champion = "{name} has the belt"
 # rivals = "Bad blood"
@@ -65,7 +65,7 @@ rule = "worst_record"
 
 [pages]
 press_box = false           # posts from league members. Needs a passphrase, see the README.
-hide = []                   # any of: season, years, all, radar, playoffs, draft, waivers, luck, rivals, deals, managers, lore
+hide = []                   # any of: season, years, all, wall, swap, goat, radar, playoffs, draft, waivers, luck, rivals, deals, managers, lore
 
 # The lore page stays hidden until something is here.
 # [lore]
