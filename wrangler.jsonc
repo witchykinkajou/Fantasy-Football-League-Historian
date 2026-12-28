@@ -1,0 +1,14 @@
+{
+  // Only ./dist is public. scripts/build.py makes it from site/ and your league's files.
+  "name": "league-history",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-09-18",
+  "workers_dev": true,
+  "preview_urls": false,
+  "send_metrics": false,
+  // If the build fails, the live site stays as it was.
+  "build": { "command": "uv run scripts/build.py" },
+  "assets": { "directory": "./dist", "run_worker_first": ["/api/*"] },
+  // Holds press box posts. Cloudflare creates it on the first deploy.
+  "d1_databases": [{ "binding": "DB", "database_name": "league-history-posts", "migrations_dir": "migrations" }]
+}

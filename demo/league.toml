@@ -1,0 +1,17 @@
+# The demo league shown until league/league.toml exists. Everyone in it is invented.
+
+[league]
+name = "The Sunday Scaries"
+tagline = "League stats and history."
+platform = "demo"
+first_season = 2020
+last_season = 2026
+
+[colors]
+primary = "#12372a"
+accent = "#f2b134"
+
+[last_place]
+name = "Toilet bowl"
+icon = "🚽"
+rule = "worst_record"
