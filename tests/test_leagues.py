@@ -187,6 +187,38 @@ def try_mode(page, width):
     return problems
 
 
+def try_themes(page, width):
+    """Every theme changes the page right away, reads well in light and dark, and stays after a reload."""
+    problems, seen = [], set()
+    names = page.eval_on_selector_all(".look", "all => all.map(b => b.value)")
+    for scheme in ("light", "dark"):
+        page.emulate_media(color_scheme=scheme)
+        page.click("#palette")
+        for name in names:
+            page.click(f".look[value={name}]")
+            shades, weak = page.evaluate("""() => {
+                const paint = document.createElement("canvas").getContext("2d", {willReadFrequently: true});
+                const rgb = c => { paint.clearRect(0, 0, 1, 1); paint.fillStyle = c; paint.fillRect(0, 0, 1, 1); return [...paint.getImageData(0, 0, 1, 1).data] };
+                const lum = c => rgb(c).slice(0, 3).map(v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4).reduce((t, v, i) => t + v * [.2126, .7152, .0722][i], 0);
+                const probe = document.body.appendChild(document.createElement("i")), of = v => { probe.style.color = `var(--${v})`; return getComputedStyle(probe).color };
+                const ratio = (a, b) => { const [x, y] = [lum(of(a)), lum(of(b))].sort((p, q) => q - p); return (x + .05) / (y + .05) };
+                const weak = [["ink", "bg"], ["ink", "card"], ["soft", "bg"], ["soft", "card"], ["fi", "frame"], ["fsi", "fs"], ["on-hot", "hot"], ["fi", "panel"], ["fm", "panel"]].filter(([a, b]) => ratio(a, b) < 4.4).map(p => p.join(" on "));
+                const all = ["frame", "bg", "card", "ink", "hot"].map(of).join(); probe.remove(); return [all, weak] }""")
+            if weak:
+                problems.append(f"the {name} theme in {scheme} at {width} wide is hard to read: {', '.join(weak)}")
+            seen.add(shades)
+        page.click("#looks form button")
+    if len(seen) != 2 * len(names):
+        problems.append(f"{2 * len(names) - len(seen)} of the themes at {width} wide look the same as another")
+    page.reload(timeout=30000)
+    if page.get_attribute("html", "data-look") != names[-1]:
+        problems.append(f"the theme at {width} wide is forgotten after a reload")
+    page.evaluate("localStorage.removeItem('look')")
+    page.emulate_media(color_scheme="light")
+    page.reload(timeout=30000)
+    return problems
+
+
 def look(browser, dist, least):
     problems = []
     for width in (1300, 390):
@@ -204,6 +236,7 @@ def look(browser, dist, least):
             page.wait_for_function("h => document.querySelector('#tabs [aria-current]')?.hash === h", arg=tab)
             pages += links("#sub a") if page.locator("#sub").is_visible() else [tab]
         problems += try_mode(page, width)
+        problems += try_themes(page, width)
         if len(pages) < least:
             problems.append(f"only {len(pages)} pages")
         # Every page, then the first and last manager and season

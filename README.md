@@ -40,6 +40,9 @@ The site asks search engines not to list it, but anyone with the link can open i
   code yourself, or to stay on the version you have, add `auto_update = false` under `[league]` in `league/league.toml`.
 - **Change names, colors, rivalries and more** by editing `league/league.toml` on GitHub with the pencil button. Saving it
   updates the site. `league/league.example.toml` explains every setting.
+- **Pick a theme.** The palette button on the site switches between your league's colors and seven themes, and each visitor's
+  choice is their own. Sites start with Flexoki, or with your league's colors once you set them. To choose another, set `theme`
+  under `[colors]`. Managers keep their colors in all of them.
 - **Add your own house rules** in the same file. Any league can have them, such as 100 points when a quarterback makes a
   tackle. The points go into the scores, and wins, records and the title follow. A playoff game before the last round keeps
   its result, because the team that moved on is the one that played the next game.
@@ -102,7 +105,12 @@ Run the tests with `uv run tests/test_leagues.py`, `uv run tests/test_sleeper.py
 `uv run tests/test_latest.py`. When a change to `main` passes them all, the `release` branch moves to it, and that's where
 every copy gets its updates.
 
-Not connected with or endorsed by ESPN or Sleeper.
+The themes in `site/themes.toml` follow the colors of community themes for Obsidian: [Minimal](https://github.com/kepano/obsidian-minimal),
+[Things](https://github.com/colineckert/obsidian-things), [Catppuccin](https://github.com/catppuccin/obsidian),
+[Rosé Pine](https://github.com/sspaeti/obsidian_rose_pine), [Everforest](https://github.com/0xglitchbyte/obsidian_everforest),
+[Flexoki](https://github.com/kepano/flexoki-obsidian) and [Tokyo Night](https://github.com/tcmmichaelb139/obsidian-tokyonight).
+
+Not connected with or endorsed by ESPN, Sleeper or Obsidian.
 
 ## License
 

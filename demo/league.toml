@@ -10,6 +10,7 @@ last_season = 2026
 [colors]
 primary = "#12372a"
 accent = "#f2b134"
+theme = "flexoki"
 
 # The rest get a color automatically
 [colors.managers]
