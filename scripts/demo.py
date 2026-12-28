@@ -17,6 +17,10 @@ from espn import RAW
 
 MANAGERS = ["Avery", "Blake", "Casey", "Devon", "Emery", "Frankie", "Gray", "Harper", "Indigo", "Jules", "Kai", "Logan",
             "Marlo", "Nico", "Oakley", "Parker", "Quinn", "Reese", "Sage", "Tatum", "Umber", "Vesper"]
+# Sleeper leagues show usernames, which run long and can't break between words
+USERNAMES = ["gridirongoblin", "TouchdownTuna77", "wafflestomper9", "PuntyMcPuntface", "endzoneotter", "zz9", "blitzburgh2000", "MossyMittens",
+             "hailmaryhank44", "fumblebee", "SirSacksalot12", "kickerstan", "thirdandlong88", "benchwarmer", "OvertimeOlive", "pigskinpirate1", "snapcount",
+             "WaiverWireWanda", "redzoneraccoon", "faircatch", "twopointtoad", "MudBowlMarvin"]
 FIRST = ["Bramble", "Clover", "Dashiell", "Ezekiah", "Fenwick", "Gulliver", "Huxley", "Ignatz", "Jethro", "Kipling",
          "Lazlo", "Montague", "Nimbus", "Octavio", "Percival", "Quill", "Rufus", "Socrates", "Thaddeus", "Ulric"]
 LAST = ["Applewhistle", "Bogglesworth", "Crumbhorn", "Dunderfield", "Elderpants", "Fizzlewick", "Gravybottom",
@@ -306,7 +310,10 @@ def main():
     ap.add_argument("--chopped", type=int, nargs="*", metavar="YEAR", help="no games: the lowest score goes home each week. Every season unless years are given")
     ap.add_argument("--through", type=int, default=15, help="last finished week of the newest season")
     ap.add_argument("--seed", type=int, default=11)
+    ap.add_argument("--usernames", action="store_true", help="managers go by long usernames")
     o = ap.parse_args()
+    if o.usernames:
+        MANAGERS[:] = USERNAMES
     rng, skills = random.Random(o.seed), {}
     owners, spare = list(range(o.teams)), list(range(o.teams, len(MANAGERS)))
     shutil.rmtree(RAW, ignore_errors=True)

@@ -38,6 +38,8 @@ LEAGUES = {
     "chopped, first season, week 1 done": ["--first", "2026", "--teams", "12", "--chopped", "--through", "1"],
     "chopped this year only": ["--first", "2023", "--teams", "12", "--through", "6", "--chopped", "2026"],
     "chopped once, long ago": ["--first", "2022", "--teams", "12", "--chopped", "2023"],
+    "long usernames": ["--first", "2023", "--teams", "14", "--usernames"],
+    "long usernames, chopped": ["--first", "2025", "--teams", "18", "--chopped", "--through", "99", "--usernames"],
     "defensive players": ["--teams", "12", "--shape", "defense", "--first", "2023", "--playoffs", "6"],
 }
 SETTINGS = '[league]\nname = "Test </script> & League"\nplatform = "demo"\ntagline = "\\"Quotes\\" & <b>tags</b>"\n'
@@ -215,6 +217,15 @@ def look(browser, dist, least):
             if page.locator(f"[id='{tab[1:].split('/')[0]}']").count():
                 problems.append(f"something on the page is named {tab[1:]}, like its address")
             problems += try_wall(page, width) if tab == "#wall" else try_extras(page, tab, width)
+            broken = page.evaluate("""() => [...document.querySelectorAll("section.on :is(.foe b, .face b, .hello h2, .radar h3)")].filter(e => {
+                const box = document.createRange(); box.selectNodeContents(e);
+                return e.parentElement.getClientRects().length && !/\\s/.test(e.textContent) && new Set([...box.getClientRects()].map(r => Math.round(r.top))).size !== 1 || e.textContent.length > 9 && box.getBoundingClientRect().right > e.parentElement.getBoundingClientRect().right + 2 }).map(e => e.textContent)""")
+            broken += page.evaluate("""() => [...document.querySelectorAll("section.on .face:has(> strong) b")].filter(e => {
+                const box = document.createRange(); box.selectNodeContents(e);
+                const a = box.getBoundingClientRect(), b = e.closest(".face").querySelector(":scope > strong").getBoundingClientRect();
+                return a.width && a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top }).map(e => e.textContent)""")
+            if broken:
+                problems.append(f"{tab} at {width} wide hides, breaks up or covers the names {', '.join(broken[:3])}")
             if page.evaluate("document.documentElement.scrollWidth > innerWidth + 1"):
                 problems.append(f"{tab} is wider than a {width} screen")
         page.close()
