@@ -97,6 +97,14 @@ def try_wall(page, width):
 def try_extras(page, tab, width):
     """The pages with something to press."""
     problems = []
+    if tab == "#home" and width > 900:
+        before, cut = page.inner_text("#extra"), page.evaluate("() => { const e = document.querySelector('#extra'); return e.scrollHeight > e.clientHeight + 1 }")
+        if cut:
+            problems.append("the sidebar cuts something off")
+        if page.locator("#extra button").count() and page.locator("#extra button").is_visible():
+            page.click("#extra button")
+            if page.inner_text("#extra") == before:
+                problems.append("the sidebar has no other story to tell")
     if tab == "#swap":
         # With their own schedule, everyone keeps the record their head-to-head games gave them
         wrong = page.evaluate("""() => { const y = +document.querySelector("#sy").value, won = {};

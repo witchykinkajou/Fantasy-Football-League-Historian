@@ -12,6 +12,7 @@ last_season = 2026
 # tagline = "League stats and history."
 # footer = "A line for the bottom of every page."
 # url = "https://your-site.workers.dev"   # turns on the picture shown when someone shares the link
+# pictures = "profile"       # Sleeper leagues: "profile" or "team" pictures for the managers, or "none"
 # commissioner = "Sam"      # who runs the press box
 
 # Two colors. If the primary is too light for white text, the site uses a darker shade.

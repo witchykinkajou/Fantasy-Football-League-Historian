@@ -113,12 +113,12 @@ def square(path, size=320):
     return clean
 
 
-def faces(managers):
+def faces(managers, from_platform):
     from pillow_heif import register_heif_opener
     register_heif_opener()
     names, have, photos = {key(m): m for m in managers}, {}, folder() / "photos"
     for path in sorted(photos.iterdir()) if photos.is_dir() else []:
-        if path.name.startswith(".") or path.suffix.lower() == ".md":
+        if path.name.startswith(".") or path.suffix.lower() == ".md" or path.is_dir():
             continue
         name = names.get(key(path.stem))
         if not name:
@@ -128,14 +128,23 @@ def faces(managers):
         elif name in have:
             print(f"Skipped {path.name}: {name} already has a photo")
         else:
-            try:
-                out = f"{managers.index(name)}.jpg"
-                (DIST / "faces").mkdir(exist_ok=True)
-                square(path).save(DIST / "faces" / out, quality=84, optimize=True)
-                have[name] = out
-            except Exception as error:
-                print(f"Skipped {path.name}: couldn't read it ({type(error).__name__})")
+            add_face(have, managers, name, path)
+    # Pictures from Sleeper fill in for anyone without a photo of their own
+    listed = photos / "sleeper" / "names.json"
+    for name, file in json.loads(listed.read_text(encoding="utf-8")).items() if from_platform and listed.is_file() else ():
+        if name in managers and name not in have:
+            add_face(have, managers, name, listed.parent / Path(file).name)
     return have
+
+
+def add_face(have, managers, name, path):
+    try:
+        out = f"{managers.index(name)}.jpg"
+        (DIST / "faces").mkdir(exist_ok=True)
+        square(path).save(DIST / "faces" / out, quality=84, optimize=True)
+        have[name] = out
+    except Exception as error:
+        print(f"Skipped the picture for {name}: couldn't read it ({type(error).__name__})")
 
 
 def card(name, tagline, stats, main, hot):
@@ -237,7 +246,7 @@ def main():
     shutil.copy(ROOT / "site" / "_headers", DIST)
     (DIST / "league.js").write_text(script("LEAGUE", page), encoding="utf-8")
     (DIST / "stats.js").write_text(script("STATS", stats), encoding="utf-8")
-    have = faces(managers)
+    have = faces(managers, league.get("pictures") != "none")
     (DIST / "faces.js").write_text(script("FACES", have), encoding="utf-8")
     card(league["name"], tagline, stats, main_color, hot)
     icon(league["name"], main_color, hot)

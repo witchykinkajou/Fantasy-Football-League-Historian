@@ -38,15 +38,19 @@ button,select,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 
 /* The frame: a sidebar in the league's color around one rounded page */
 #app{display:grid;grid-template-columns:252px minmax(0,1fr);max-width:1720px;margin:auto}
-#side{position:sticky;top:0;height:100vh;height:100dvh;overflow-y:auto;scrollbar-width:none;padding:14px 8px 12px 12px;display:flex;flex-direction:column;gap:18px;color:#fff}
+#side{position:sticky;top:0;height:100vh;height:100dvh;overflow-y:auto;scrollbar-width:none;padding:14px 8px 12px 12px;display:flex;flex-direction:column;gap:16px;color:#fff}
 #side a{color:#fff;text-decoration:none}
 .brand{display:flex;align-items:center;gap:11px;padding:4px 6px}.brand img{width:42px;height:42px;border-radius:12px;flex:none}.brand p{margin:0;font-size:13px;line-height:1.35;opacity:.85}
 .find{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;flex:none;padding:0 13px;border:0;border-radius:12px;background:rgb(255 255 255/.14);color:#fff;font-size:15px;text-align:left}.find span{flex:1}.find kbd{font:inherit;font-size:13px;opacity:.85}
 #pins{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}#pins a{aspect-ratio:1;display:grid;place-items:center;border-radius:13px;background:rgb(255 255 255/.14)}#pins a[aria-current]{background:#fff}
 #pins .av{width:35px;height:35px;border-radius:10px;font-size:13px;margin:0}
 #tabs{display:grid;gap:3px}
-#tabs a{display:flex;align-items:center;gap:12px;min-height:46px;padding:0 13px;border-radius:12px;font-size:16px;font-weight:600}#tabs a[aria-current]{background:rgb(255 255 255/.2);font-weight:700}
-@media(hover:hover){#tabs a:hover,.find:hover,#pins a:not([aria-current]):hover,#yearbar a:not([aria-current]):hover{background:rgb(255 255 255/.24)}}
+#tabs a{display:flex;align-items:center;gap:12px;min-height:43px;padding:0 13px;border-radius:12px;font-size:16px;font-weight:600}#tabs a[aria-current]{background:rgb(255 255 255/.2);font-weight:700}
+@media(hover:hover){#tabs a:hover,.find:hover,.mini a:hover,.story :is(a,button):hover,#pins a:not([aria-current]):hover,#yearbar a:not([aria-current]):hover{background:rgb(255 255 255/.24)}}
+/* What fills the space between the managers and the seasons depends on how tall the window is, see fill */
+#extra{flex:1 1 0;min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:18px}#extra h4{font-size:14px;font-weight:600;line-height:1.3}#extra h4 a{display:block}
+.mini ol{list-style:none;margin:6px 0 0;padding:0}.mini li a{display:grid;grid-template-columns:25px minmax(0,1fr) auto;align-items:center;height:30px;padding:0 6px;border-radius:9px;font-size:15px;font-weight:500;font-variant-numeric:tabular-nums}.mini li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mini li em{font-style:normal;opacity:.8;font-size:14px}.mini li.cut{border-bottom:1px solid rgb(255 255 255/.4)}.mini h4{padding:0 6px}
+.story{padding:14px;border-radius:15px;background:rgb(255 255 255/.14);font-size:15px;line-height:1.4}.story p{margin:4px 0 10px;min-height:4.2em;overflow-wrap:anywhere}.story div{display:flex;gap:8px}.story.tight{padding:9px 14px}.story.tight p{margin-bottom:0;min-height:0}.story.tight div{display:none}.story :is(a,button){display:grid;place-items:center;min-height:36px;padding:0 13px;border:0;border-radius:11px;background:rgb(255 255 255/.16);color:#fff;font-size:14px;font-weight:600}
 #yearbar{margin-top:auto;flex:none;display:flex;gap:1px;overflow-x:auto;scrollbar-width:none;padding:3px;border-radius:13px;background:rgb(255 255 255/.12)}#yearbar a{flex:1 0 29px;min-height:40px;display:grid;place-items:center;border-radius:10px;font-size:13px;font-weight:700}#yearbar a[aria-current]{background:#fff;color:#17201c}
 .ic{width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #page{background:var(--bg);border-radius:20px;margin:10px 10px 10px 4px;min-height:calc(100vh - 20px);display:flex;flex-direction:column;overflow:clip}
@@ -67,7 +71,7 @@ footer{padding:22px var(--g) 26px;border-top:1px solid var(--rule);color:var(--s
 
 /* Managers */
 .av{display:inline-grid;place-items:center;flex:none;width:28px;height:28px;border-radius:29%;overflow:hidden;vertical-align:middle;margin-right:9px;background:var(--mc);color:#fff;font-size:11px;font-weight:700;line-height:1;user-select:none}
-.av img{width:100%;height:100%;object-fit:cover;display:block}.av.md{width:48px;height:48px;font-size:18px}.av.lg{width:84px;height:84px;font-size:31px;margin:0}.av.trio{letter-spacing:-.04em}
+.av img{width:88%;height:88%;border-radius:24%;object-fit:cover;display:block}.av.md{width:48px;height:48px;font-size:18px}.av.lg{width:84px;height:84px;font-size:31px;margin:0}.av.trio{letter-spacing:-.04em}
 .who{display:inline-flex;align-items:center;white-space:nowrap;vertical-align:middle}a.who{text-decoration:none}@media(hover:hover){a.who:hover{text-decoration:underline}}
 .named{display:flex;align-items:center;gap:18px}.named h2,.named h3{margin:0}.named+p{margin-top:14px}
 
@@ -196,7 +200,7 @@ svg.weeks,svg.dots{display:block;width:100%;font-size:13px;font-variant-numeric:
 <div id="app">
 <header id="side"><div class="brand"><img src="icon.png" alt=""><div><h1>{{name}}</h1><p>{{subtitle}}</p></div></div>
 <button type="button" class="find" data-jump><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16 16l4 4"/></svg><span>Jump to anything</span><kbd id="kbd"></kbd></button>
-<nav id="tabs" aria-label="Main pages"></nav><nav id="pins" aria-label="Managers"></nav><nav id="yearbar" aria-label="Seasons"></nav></header>
+<nav id="tabs" aria-label="Main pages"></nav><nav id="pins" aria-label="Managers"></nav><div id="extra"></div><nav id="yearbar" aria-label="Seasons"></nav></header>
 <div id="page"><nav id="sub" aria-label="Pages in this tab" hidden></nav><main id="main"></main>
 <footer><p><b>The official record of {{name}}.</b> {{footer}}</p><p id="fresh"></p><p>{{source}}</p><p id="desklinks" hidden><a href="#write">Write a post</a>, or <a href="#desk">the editor’s desk</a>.</p></footer></div>
 </div>
@@ -537,6 +541,24 @@ const TABS=[['Home','home',['home']],['Current season','years',['season','wall/n
   .map(([t,i,ks])=>({t,i,ks:ks.filter(k=>keys.includes(k.split('/')[0]))})).filter(x=>x.ks.length),pageName=k=>V[k.split('/')[0]][0];
 $('#tabs').innerHTML=TABS.map(x=>`<a href="#${x.ks[0]}">${ic(x.i)}${x.t}</a>`).join('');
 $('#pins').innerHTML=S.managers.map(m=>`<a href="${esc(to(m))}" aria-label="${esc(m)}" title="${esc(m)}">${av(m)}</a>`).join('');$('#pins').hidden=!hasPages;
+// Under the managers: the standings, and one thing worth remembering. A new one each day, or whenever someone asks.
+const archive=(()=>{const gs=S.games.filter(g=>g.k==='regular'),side=gs.flatMap(g=>[{g,m:g.a,p:g.pa,o:g.b},{g,m:g.b,p:g.pb,o:g.a}]),gap=g=>Math.abs(g.pa-g.pb),won=gs.filter(g=>g.win),lost=g=>g.win===g.a?g.b:g.a,at=g=>`in week ${g.w} of ${g.y}`,out=[],
+    say=(l,x,t,h)=>{if(x&&(!h||keys.includes(h.split('/')[0])))out.push({l,t:t(x),h})},wk=Math.max(...gs.filter(g=>g.y===NY).map(g=>g.w));
+  for(const y of Y.slice(0,-1).reverse())say(`Week ${wk} in ${y}`,by(won.filter(g=>g.y===y&&g.w===wk),gap)[0],g=>`${g.win} beat ${lost(g)} by ${byPts(gap(g))}.`,'years/'+y);
+  say('Highest score',by(side,x=>x.p)[0],x=>`${x.m} put up ${f1(x.p)} on ${x.o} ${at(x.g)}.`,'wall');say('Lowest score',by(side,x=>x.p,1)[0],x=>`${x.m} managed just ${f1(x.p)} ${at(x.g)}.`,'wall');
+  say('Tough loss',by(side.filter(x=>x.g.win&&x.g.win!==x.m),x=>x.p)[0],x=>`${x.m} scored ${f1(x.p)} ${at(x.g)} and still lost to ${x.o}.`,'wall');
+  say('Biggest blowout',by(won,gap)[0],g=>`${g.win} beat ${lost(g)} by ${byPts(gap(g))} ${at(g)}.`,'rivals');say('Closest game',by(won,gap,1)[0],g=>`${g.win} got past ${lost(g)} by ${byPts(gap(g))} ${at(g)}.`,'rivals');
+  say('Longest hold',by(streaks,s=>s.n)[0],s=>`${s.a} beat ${s.b} ${s.n} times in a row${s.on?', and it’s still going':''}.`,'rivals');
+  say('Best pickup',S.pickups[0],p=>`${p.p} gave ${p.m} ${f0(p.pts)} points in ${p.y}, straight off the wire.`,'waivers');say('Biggest steal',S.steals[0],p=>`${p.m} took ${p.p} as ${p.pos}${p.d} in ${p.y}. He finished ${rk(p)}.`,'draft');
+  return out})();
+let page=archive.length?Math.floor(Date.now()/864e5)%archive.length:0;
+const mini=[...nowRows].sort((a,b)=>place(a)-place(b)),extra=$('#extra');
+const fill=()=>{const h=extra.clientHeight;if(!h)return;const a=archive[page],top=keys.includes('season');
+  extra.innerHTML=(top?`<div class="mini"><h4><a href="#season"></a></h4><ol>${mini.map((r,i)=>`<li class="${i+1===now.teams&&i+1<mini.length?'cut':''}"><a href="${hasPages?esc(to(r.m)):'#season'}"><em>${place(r)}</em><span>${esc(r.m)}</span><em>${rec(r)}</em></a></li>`).join('')}</ol></div>`:'')+
+    (a?`<div class="story"><h4>${esc(a.l)}</h4><p>${esc(a.t)}</p><div>${a.h?`<a href="#${a.h}">See more</a>`:''}${archive.length>1?'<button type="button">Another</button>':''}</div></div>`:'');
+  const card=extra.querySelector('.story'),box=extra.querySelector('.mini');let room=h;if(card){card.style.flex='none';if(card.offsetHeight>h)card.classList.add('tight');if(card.offsetHeight>h)card.hidden=true;else room-=card.offsetHeight+18}
+  if(box){const n=Math.floor((room-27)/31),all=mini.length;box.hidden=n<3;box.querySelector('a').textContent=n<all?`${NY} top ${n}`:`${NY} standings`;[...box.querySelectorAll('li')].forEach((e,i)=>{e.hidden=i>=n})}};
+extra.onclick=e=>{if(e.target.closest('button')){page=(page+1)%archive.length;fill();extra.querySelector('button').focus()}};
 $('#yearbar').innerHTML=Y.map(y=>`<a href="#years/${y}" aria-label="${y} season">’${String(y).slice(2)}</a>`).join('');$('#yearbar').hidden=!keys.includes('years');
 $('#dock').innerHTML=TABS.map(x=>`<a href="#${x.ks[0]}">${ic(x.i)}${{'Current season':'Season','League wiki':'Wiki'}[x.t]||x.t}</a>`).join('')+`<button type="button" data-jump>${ic('find')}Find</button>`;
 // Jump to anything: search every page, manager and season
@@ -613,7 +635,7 @@ const show=first=>{const [h,...rest]=location.hash.slice(1).split('/'),id=(s=>{t
   $('#yearbar [aria-current]')?.scrollIntoView({block:'nearest',inline:'nearest'});
   document.title=(m||(y?y+' season':k==='home'?'':`${pageName(route)}, ${tab.t.toLowerCase()}`))+(k==='home'?'':' · ')+document.querySelector('h1').textContent;
   fit();if(!first)scrollTo(0,0)};
-let wide=innerWidth;addEventListener('resize',()=>{if(innerWidth!==wide){wide=innerWidth;fit()}});document.fonts?.ready.then(fit);
+new ResizeObserver(fill).observe(extra);let wide=innerWidth;addEventListener('resize',()=>{if(innerWidth!==wide){wide=innerWidth;fit()}});document.fonts?.ready.then(fit);
 addEventListener('hashchange',()=>show());show(true);
 }
 </script></body></html>

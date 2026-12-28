@@ -7,12 +7,13 @@ Run pull.py and check.py first.
 "Per game" means per week a team had a game; a two-week playoff game is two weeks.
 """
 import json
+import shutil
 import sys
 from collections import Counter, defaultdict
 from statistics import median
 
-from espn import NOT_STARTING, load, merge_log, saved_seasons, week_points, weeks, who_had_whom
-from league import Problem, folder, name_teams, settings
+from espn import NOT_STARTING, RAW, load, merge_log, saved_seasons, week_points, weeks, who_had_whom
+from league import Problem, account, folder, name_teams, owner_of, settings
 
 POSITION = {1: "QB", 2: "RB", 3: "WR", 4: "TE"}
 # Skill radar: ESPN's stat numbers, and its lineup slots in the order they are shown
@@ -20,6 +21,9 @@ NFL_STATS = {"py": 3, "ptd": 4, "cmp": 1, "att": 0, "ry": 24, "rtd": 25, "car": 
 SLOTS = {0: "QB", 1: "Team QB", 2: "RB", 4: "WR", 6: "TE", 3: "RB/WR", 5: "WR/TE", 23: "FLEX", 25: "Rookie", 7: "SFLEX",
          8: "DT", 9: "DE", 24: "EDGE", 11: "DL", 10: "LB", 12: "CB", 13: "S", 14: "DB", 15: "DP",
          16: "D/ST", 17: "K", 18: "P", 19: "HC"}
+
+# Which of a Sleeper user's two pictures to try, in order
+PICTURES = {"profile": ("profile", "team"), "team": ("team", "profile"), "none": ()}
 
 
 def slot_name(number):
@@ -86,12 +90,34 @@ def season_totals(season, done):
     return out
 
 
+def name_pictures(leagues, names, choice):
+    """Copies the pictures pull.py saved from Sleeper into photos/sleeper, with a list of whose is whose"""
+    saved, out = RAW / "pictures", folder() / "photos" / "sleeper"
+    if choice not in PICTURES:
+        raise Problem(f'pictures should be one of: {", ".join(PICTURES)}.')
+    if not saved.is_dir():
+        return
+    shutil.rmtree(out, ignore_errors=True)  # this folder only ever holds these copies
+    owners = {names[y][t["id"]]: owner_of(t) for y in sorted(leagues) for t in leagues[y]["teams"]}
+    index = {}
+    for name, owner in owners.items():
+        found = [p for k in PICTURES[choice] if owner and (p := saved / f"{account(owner)}-{k}").is_file()]
+        if found:
+            out.mkdir(parents=True, exist_ok=True)
+            index[name] = found[0].name
+            shutil.copy(found[0], out)
+    if index:
+        (out / "names.json").write_text(json.dumps(index, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+
+
 def main():
     config = settings()
     years = saved_seasons()
     if not years:
         raise Problem("No finished weeks found. Run pull.py first.")
-    names = name_teams({y: load(y, "league") for y in years}, config.get("managers", []))
+    leagues = {y: load(y, "league") for y in years}
+    names = name_teams(leagues, config.get("managers", []))
+    name_pictures(leagues, names, config.get("league", {}).get("pictures", "profile"))
     tiers, slot_order = {}, {}
     warnings, seasons, games, rows, stints = [], [], [], [], defaultdict(float)
     stint_weeks, starts, trades, picks, radar, quarterbacks = Counter(), Counter(), [], [], [], set()
