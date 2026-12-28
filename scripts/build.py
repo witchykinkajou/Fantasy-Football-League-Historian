@@ -266,7 +266,9 @@ def main():
     managers, first = stats["managers"], stats["seasons"][0]["y"]
     page = page_settings(config, managers)
     main_color, hot, on_hot = palette(config.get("colors", {}))
-    start = config.get("colors", {}).get("theme", "league")
+    colors = config.get("colors", {})
+    # A league that picked its own two colors sees them first. The rest start with Flexoki.
+    start = colors.get("theme", "league" if "primary" in colors or "accent" in colors else "flexoki")
     theme_css, looks = themes(start)
     tagline = league.get("tagline", "League stats and history.")
     e = html.escape

@@ -20,7 +20,8 @@ first_season = 2021         # Sleeper leagues can leave this out to get every se
 [colors]
 primary = "#12372a"
 accent = "#f2b134"
-# theme = "catppuccin"      # start with a theme from site/themes.toml instead. Visitors can switch either way.
+# theme = "flexoki"         # what the site starts with: "league" for the two colors above, or a theme from site/themes.toml.
+                            # Without it, sites with their own colors start with those, and the rest with Flexoki.
 
 # Every manager gets a color automatically. To pick one, add a line here with the name the site shows.
 # Colors too light for white text are darkened.

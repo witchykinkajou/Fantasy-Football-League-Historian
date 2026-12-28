@@ -41,7 +41,8 @@ The site asks search engines not to list it, but anyone with the link can open i
 - **Change names, colors, rivalries and more** by editing `league/league.toml` on GitHub with the pencil button. Saving it
   updates the site. `league/league.example.toml` explains every setting.
 - **Pick a theme.** The palette button on the site switches between your league's colors and seven themes, and each visitor's
-  choice is their own. To choose what everyone sees first, set `theme` under `[colors]`. Managers keep their colors in all of them.
+  choice is their own. Sites start with Flexoki, or with your league's colors once you set them. To choose another, set `theme`
+  under `[colors]`. Managers keep their colors in all of them.
 - **Add your own house rules** in the same file. Any league can have them, such as 100 points when a quarterback makes a
   tackle. The points go into the scores, and wins, records and the title follow. A playoff game before the last round keeps
   its result, because the team that moved on is the one that played the next game.
