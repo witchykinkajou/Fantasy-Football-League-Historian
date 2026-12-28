@@ -291,7 +291,7 @@ def main():
     }
     text = (ROOT / "site" / "index.html").read_text(encoding="utf-8")
     champ = next((s for s in reversed(stats["seasons"]) if s["champ"]), None)
-    alt = f"{champ['y']} champ: {champ['champ']}" if champ else league["name"]
+    alt = f"{league['name']}. {card.TAGLINE}." + (f" {champ['y']} champ: {champ['champ']}." if champ else "")
     version = hashlib.sha256((DIST / "card.png").read_bytes()).hexdigest()[:10]
     with_card = lambda site: re.sub(r"\{\{(\w+)\}\}", lambda m: {**fill, "card": share_tags(site, alt, version) if site else ""}[m[1]], text)
 

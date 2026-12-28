@@ -1,7 +1,7 @@
 """The picture people see when someone shares the site's link in a chat.
 
 build.py draws it again on every deploy, so it always has the newest champion. Chats show it about as wide as a
-phone, with the league's name under it, so it keeps to a face, a few big words and the shape of the league's history.
+phone, so it keeps to a few big words, the champion's face and the shape of the league's history.
 """
 import math
 from pathlib import Path
@@ -10,6 +10,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 FONT = Path(__file__).parent / "fonts" / "Figtree.ttf"  # its license is next to it
 WIDE, HIGH, EDGE = 1200, 630, 64
+TAGLINE = "Stats and league history"
 SHARP = 2  # drawn this many times larger, then shrunk, so curves come out smooth
 
 
@@ -96,11 +97,11 @@ class Card:
         self.draw.polygon(points, self.hot)
         self.draw.line([*points, points[0], points[1]], self.hot, round(wide * 0.05 * SHARP), joint="curve")
 
-    def words(self, text, x, top, width, largest, smallest, color, rows=1):
+    def words(self, text, x, top, width, largest, smallest, color, rows=1, anchor="la"):
         """Draw text and return where the next line can start."""
         f, lines, size = fit(text, width, largest, smallest, rows)
         for line in lines:
-            self.draw.text((x * SHARP, top * SHARP), line, color, f)
+            self.draw.text((x * SHARP, top * SHARP), line, color, f, anchor)
             top += size * 1.08
         return top
 
@@ -126,33 +127,33 @@ class Card:
     def everyone(self, managers, top):
         """A row of faces, for leagues without enough seasons for lines."""
         gap = 18
-        size = min(150, (WIDE - 2 * EDGE + gap) / len(managers) - gap)
+        size = min(130, (WIDE - 2 * EDGE + gap) / len(managers) - gap)
         for i, m in enumerate(managers):
-            self.face(m, EDGE + i * (size + gap), top + (150 - size) / 2, size)
+            self.face(m, EDGE + i * (size + gap), top + (130 - size) / 2, size)
 
 
 def draw(path, name, stats, faces, colors, look):
     """Save the card. faces has {manager: picture file}, colors has the ones set in league.toml, look has four colors."""
     card, seasons = Card(stats, faces, colors, look), stats["seasons"]
-    name = plain(name)
     done = next((s for s in reversed(seasons) if s["champ"]), None)
-    lines = len(seasons) > 1
-    room = WIDE - 2 * EDGE
+    side, size = 330, 230  # the champion's column on the right, and their picture
+    room = WIDE - 2 * EDGE - (side + 40 if done else 0)
+    # The league's name, as large as three lines allow, with what the link is under it. Both sit in the middle of the space above the lines.
+    name = plain(name) or "Our league"
+    largest = 124 if len(fit(name, room, 124, 60, rows=3)[1]) < 3 else 96  # three lines any larger would run into the faces below
+    _, rows, big = fit(name, room, largest, 60, rows=3)
+    tall = len(rows) * big * 1.08
+    below = card.words(name, EDGE - big * 0.04, max(30, (400 - tall - 66) / 2), room, largest, 60, card.ink, rows=3)
+    card.words(TAGLINE, EDGE, below + 14, room, 50, 40, card.soft)
     if done:
-        champ, size = done["champ"], 236
-        card.face(champ, EDGE + 8, 92, size, ring=8)
-        card.crown(EDGE + 8 + size / 2 - 66, 24, 132)
-        left = EDGE + size + 56
-        label, who = f"{done['y']} champ", plain(champ)
-        f, rows, big = fit(who, WIDE - EDGE - left, 150, 64)
-        top = 92 + (size - 60 - big * 1.1) / 2 - 6
-        card.words(label, left, top, WIDE - EDGE - left, 54, 40, card.soft)
-        card.words(who, left - big * 0.04, top + 62, WIDE - EDGE - left, 150, 64, card.ink)
-    elif name:
-        card.words(name, EDGE, 56, room, 150, 64, card.ink, rows=2)
-    if lines:
-        card.history(done and done["champ"], 412, 572)
+        middle = WIDE - EDGE - side / 2
+        card.face(done["champ"], middle - size / 2, 82, size, ring=8)
+        card.crown(middle - 62, 18, 124)
+        card.words(f"{done['y']} champ", middle, 326, side, 38, 30, card.soft, anchor="ma")
+        card.words(plain(done["champ"]), middle, 366, side, 54, 32, card.ink, anchor="ma")
+    if len(seasons) > 1:
+        card.history(done and done["champ"], 464, 590)
     else:
         rows = [r for r in stats["rows"] if r["y"] == seasons[-1]["y"]]
-        card.everyone([r["m"] for r in sorted(rows, key=lambda r: r["fin"] or r["seed"])], 414)
+        card.everyone([r["m"] for r in sorted(rows, key=lambda r: r["fin"] or r["seed"])], 458)
     card.img.resize((WIDE, HIGH), Image.Resampling.LANCZOS).save(path, optimize=True)

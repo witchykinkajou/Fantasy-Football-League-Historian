@@ -47,8 +47,9 @@ The site asks search engines not to list it, but anyone with the link can open i
   tackle. The points go into the scores, and wins, records and the title follow. A playoff game before the last round keeps
   its result, because the team that moved on is the one that played the next game.
 - **Add photos** by uploading them to `league/photos/`. `league/README.md` says how to name them.
-- **Share the link in your group chat.** Messages, Sleeper and most other chats show a card with your latest champion and
-  everyone's finishes. It redraws itself with each update. Links you already sent may keep the old picture.
+- **Share the link in your group chat.** Messages, Sleeper and most other chats show a card with the league's name,
+  your latest champion and everyone's finishes. It redraws itself with each update. Links you already sent may keep the
+  old picture.
 - **If an update fails,** GitHub emails you and the site stays as it was. For a private ESPN league, the usual reason is an
   expired login, so repeat step 2.
 - **If you made your copy public,** GitHub turns off the weekly updates after 60 days without a change. Turn them back on
