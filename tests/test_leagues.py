@@ -114,6 +114,13 @@ def try_extras(page, tab, width):
         before, cut = page.inner_text("#extra"), page.evaluate("() => { const e = document.querySelector('#extra'); return e.scrollHeight > e.clientHeight + 1 }")
         if cut:
             problems.append("the sidebar cuts something off")
+        for height in (1300, 700, 850):  # every manager has a readable name, in full when the window is tall enough
+            page.set_viewport_size({"width": width, "height": height})
+            page.wait_for_timeout(60)
+            names = page.eval_on_selector_all("#pins a:not([hidden] *)", """all => all.map(a => { const s = a.lastElementChild;
+                return [s.textContent, s.clientWidth, s.scrollWidth, a.title] })""")
+            if any(text != title or (need > room + 1 and room < 60) or (height == 1300 and need > room + 1) for text, room, need, title in names):
+                problems.append(f"the sidebar hides managers' names in a window {height} tall")
         if page.locator("#extra button").count() and page.locator("#extra button").is_visible():
             page.click("#extra button")
             if page.inner_text("#extra") == before:

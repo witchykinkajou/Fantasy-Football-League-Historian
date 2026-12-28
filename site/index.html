@@ -49,8 +49,10 @@ button,select,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 #side a{color:var(--fi);text-decoration:none}
 .brand{display:flex;align-items:center;gap:11px;padding:4px 6px}.brand img{width:42px;height:42px;border-radius:12px;flex:none}.brand p{margin:0;font-size:13px;line-height:1.35;opacity:.85}
 .find{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;flex:none;padding:0 13px;border:0;border-radius:12px;background:color-mix(in srgb,var(--ft) 14%,transparent);color:var(--fi);font-size:15px;text-align:left}.find span{flex:1}.find kbd{font:inherit;font-size:13px;opacity:.85}
-#pins{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}#pins a{aspect-ratio:1;display:grid;place-items:center;border-radius:13px;background:color-mix(in srgb,var(--ft) 14%,transparent)}#pins a[aria-current]{background:var(--fs)}
-#pins .av{width:35px;height:35px;border-radius:10px;font-size:13px;margin:0}
+/* One name to a line. In a short window the lines move closer, then sit side by side, see names */
+#pins{display:grid;gap:1px 6px;flex:none}#pins a{display:flex;align-items:center;gap:10px;height:32px;padding:0 8px;border-radius:10px;font-size:15px;font-weight:600}#pins a[aria-current]{background:var(--fs);color:var(--fsi)}#pins span+span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#pins.close{gap:0}#pins.close a{height:26px}#pins.two{grid-template-columns:repeat(2,minmax(0,1fr));gap:1px 2px}#pins.two a{height:30px;gap:5px;padding:0 3px;font-size:13px;letter-spacing:-.02em}
+#pins .av{width:24px;height:24px;border-radius:7px;font-size:10px;margin:0}#pins.close .av{width:21px;height:21px}#pins.two .av{width:20px;height:20px;border-radius:6px;font-size:9px}
 #tabs{display:grid;gap:3px}
 #tabs a{display:flex;align-items:center;gap:12px;min-height:43px;padding:0 13px;border-radius:12px;font-size:16px;font-weight:600}#tabs a[aria-current]{background:color-mix(in srgb,var(--ft) 20%,transparent);font-weight:700}
 @media(hover:hover){#tabs a:hover,.find:hover,.mini a:hover,.story :is(a,button):hover,#pins a:not([aria-current]):hover,#yearbar a:not([aria-current]):hover{background:color-mix(in srgb,var(--ft) 24%,transparent)}}
@@ -622,7 +624,7 @@ const ic=k=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${I
 const TABS=[['Home','home',['home']],['Current season','years',now.chop?['season','draft/now','waivers/now','radar/now','deals/now']:['season','wall/now','swap','draft/now','waivers/now','radar/now','luck/now','deals/now']],['All time','playoffs',['all','chop','goat','wall',...(now.chop?['swap']:[]),'playoffs','draft','waivers','radar','luck','deals']],['League wiki','lore',['managers','years','rivals','lore','press']]]
   .map(([t,i,ks])=>({t,i,ks:ks.filter(k=>keys.includes(k.split('/')[0]))})).filter(x=>x.ks.length),pageName=k=>V[k.split('/')[0]][0];
 $('#tabs').innerHTML=TABS.map(x=>`<a href="#${x.ks[0]}">${ic(x.i)}${x.t}</a>`).join('');
-$('#pins').innerHTML=S.managers.map(m=>`<a href="${esc(to(m))}" aria-label="${esc(m)}" title="${esc(m)}">${av(m)}</a>`).join('');$('#pins').hidden=!hasPages;
+$('#pins').innerHTML=S.managers.map(m=>`<a href="${esc(to(m))}" title="${esc(m)}">${av(m)}<span>${esc(m)}</span></a>`).join('');$('#pins').hidden=!hasPages;
 // Under the managers: the standings, and one thing worth remembering. A new one each day, or whenever someone asks.
 const archive=(()=>{const gs=S.games.filter(g=>g.k==='regular'),side=gs.flatMap(g=>[{g,m:g.a,p:g.pa,o:g.b},{g,m:g.b,p:g.pb,o:g.a}]),gap=g=>Math.abs(g.pa-g.pb),won=gs.filter(g=>g.win),lost=g=>g.win===g.a?g.b:g.a,at=g=>`in week ${g.w} of ${g.y}`,out=[],
     say=(l,x,t,h)=>{if(x&&(!h||keys.includes(h.split('/')[0])))out.push({l,t:t(x),h})},wk=now.chop?now.through:Math.max(...gs.filter(g=>g.y===NY).map(g=>g.w));
@@ -636,6 +638,7 @@ const archive=(()=>{const gs=S.games.filter(g=>g.k==='regular'),side=gs.flatMap(
   return out})();
 let page=archive.length?Math.floor(Date.now()/864e5)%archive.length:0;
 const mini=[...nowRows].sort((a,b)=>place(a)-place(b)),extra=$('#extra');
+const names=()=>{const p=$('#pins'),s=$('#side');for(const c of ['','close','two']){p.className=c;if(s.scrollHeight<=s.clientHeight+1)break}};
 const fill=()=>{const h=extra.clientHeight;if(!h)return;const a=archive[page],top=keys.includes('season');
   extra.innerHTML=(top?`<div class="mini"><h4><a href="#season"></a></h4><ol>${mini.map((r,i)=>`<li class="${i+1===(now.chop?stillIn(NY).length:now.teams)&&i+1<mini.length?'cut':''}"><a href="${hasPages?esc(to(r.m)):'#season'}"><em>${place(r)}</em><span>${esc(r.m)}</span><em>${now.chop?r.cut?'Wk '+r.cut:now.champ===r.m?'Won':'In':rec(r)}</em></a></li>`).join('')}</ol></div>`:'')+
     (a?`<div class="story"><h4>${esc(a.l)}</h4><p>${esc(a.t)}</p><div>${a.h?`<a href="#${a.h}">See more</a>`:''}${archive.length>1?'<button type="button">Another</button>':''}</div></div>`:'');
@@ -723,7 +726,7 @@ const show=first=>{const [h,...rest]=location.hash.slice(1).split('/'),id=(s=>{t
   $('#yearbar [aria-current]')?.scrollIntoView({block:'nearest',inline:'nearest'});
   document.title=(m||(y?y+' season':k==='home'?'':`${pageName(route)}, ${tab.t.toLowerCase()}`))+(k==='home'?'':' · ')+document.querySelector('h1').textContent;
   fit();if(!first)scrollTo(0,0)};
-new ResizeObserver(fill).observe(extra);let wide=innerWidth;addEventListener('resize',()=>{if(innerWidth!==wide){wide=innerWidth;fit()}});document.fonts?.ready.then(fit);
+names();addEventListener('resize',names);document.fonts?.ready.then(names);new ResizeObserver(fill).observe(extra);let wide=innerWidth;addEventListener('resize',()=>{if(innerWidth!==wide){wide=innerWidth;fit()}});document.fonts?.ready.then(fit);
 addEventListener('hashchange',()=>show());show(true);
 }
 </script></body></html>
