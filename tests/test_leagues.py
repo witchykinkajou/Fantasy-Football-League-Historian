@@ -114,6 +114,7 @@ def try_extras(page, tab, width):
                 problems.append("the sidebar has no other story to tell")
     if page.locator("section.on .chopped").count():
         # One tile for every score, and the arrow keys read them
+        page.wait_for_selector("section.on .chopped rect")  # drawn a frame after the page opens, once it knows its width
         tiles = page.evaluate("""() => { const c = window.STATS.seasons.find(s => s.y === (+location.hash.split("/")[1] || window.STATS.seasons.at(-1).y)).chop;
             return Object.values(c.scores).flat().filter(p => p !== null).length }""")
         if page.locator("section.on .chopped rect").count() != tiles:
