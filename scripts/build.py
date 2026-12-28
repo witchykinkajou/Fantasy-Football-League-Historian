@@ -10,6 +10,7 @@ Takes the pages in site/, then adds the league's settings, stats.json and photos
 every deploy. Each photo is cropped, shrunk and rebuilt from its pixels only, so location and camera
 details are left behind. Nothing is sent anywhere.
 """
+import hashlib
 import html
 import json
 import os
@@ -18,13 +19,17 @@ import shutil
 import sys
 import tomllib
 from io import BytesIO
+from itertools import takewhile
 from pathlib import Path
 
 from PIL import Image, ImageCms, ImageDraw, ImageFont, ImageOps
 
+import card
 from league import ROOT, Problem, folder, settings
 
 DIST = Path(os.environ.get("DIST_DIR") or ROOT / "dist")
+WORKER = DIST.with_name("build")  # what src/worker.js needs. Not public.
+SITE = "https://this-site.invalid"  # the worker puts the real address here
 PHOTO_TYPES = {".jpg", ".jpeg", ".png", ".heic", ".heif", ".webp"}
 PAGES = ["home", "season", "press", "years", "all", "chop", "wall", "swap", "goat", "radar", "playoffs", "draft", "waivers", "luck", "rivals", "deals", "managers", "lore"]
 SOURCES = {"espn": "Records, scores and moves come from ESPN and are checked against its standings.",
@@ -176,39 +181,29 @@ def add_face(have, managers, name, path):
         print(f"Skipped the picture for {name}: couldn't read it ({type(error).__name__})")
 
 
-def card(name, tagline, stats, main, hot):
-    """The picture shown when someone shares the link: the league's name over every finish."""
-    img = Image.new("RGB", (1200, 630), main)
-    draw = ImageDraw.Draw(img)
-    size, lines = 130, []
-    while size > 40:
-        font, lines = ImageFont.load_default(size), [""]
-        for word in name.split():
-            longer = (lines[-1] + " " + word).strip()
-            if draw.textlength(longer, font) <= 1080 or not lines[-1]:
-                lines[-1] = longer
-            else:
-                lines.append(word)
-        if len(lines) <= 2 and all(draw.textlength(x, font) <= 1080 for x in lines):
-            break
-        size -= 6
-    y = 50
-    for line in lines[:3]:
-        draw.text((60, y), line, "white", font, stroke_width=round(size / 45), stroke_fill="white")
-        y += size * 1.12
-    draw.text((62, y + 12), tagline, tuple((c + 510) // 3 for c in main), ImageFont.load_default(38))
-    years, teams = [s["y"] for s in stats["seasons"]], max(s["size"] for s in stats["seasons"])
-    champ = next((s["champ"] for s in reversed(stats["seasons"]) if s["champ"]), None)
-    if len(years) > 1:
-        for m in sorted(stats["managers"], key=lambda m: m == champ):
-            spots = [(1200 * years.index(r["y"]) / (len(years) - 1), 410 + 190 * ((r["fin"] or r["seed"]) - 1) / max(teams - 1, 1))
-                     for r in stats["rows"] if r["m"] == m]
-            if len(spots) > 1:
-                line = []
-                for (x0, y0), (x1, y1) in zip(spots, spots[1:]):
-                    line += [(x0 + (x1 - x0) * i / 40, y0 + (y1 - y0) * (3 * (i / 40) ** 2 - 2 * (i / 40) ** 3)) for i in range(41)]
-                draw.line(line, hot if m == champ else tuple((c + 255) // 2 for c in main), 12 if m == champ else 4, joint="curve")
-    img.save(DIST / "card.png")
+def share_look(start, main, hot):
+    """Page, text, quieter text and highlight for the share card, from the colors the site starts with."""
+    white = (255, 255, 255)
+    if start == "league":
+        return main, white, tuple((c + 510) // 3 for c in main), nudge(hot, white, (main,), 3)
+    page, _, _, ink, soft, hot = map(rgb, tomllib.loads((ROOT / "site" / "themes.toml").read_text(encoding="utf-8"))[start]["light"])
+    return page, nudge(ink, (0, 0, 0), (page,), 5.5), nudge(soft, (0, 0, 0), (page,), 4.6), hot
+
+
+def share_tags(site, alt, version):
+    """What chats read to show the card. They need a full address, and a new version so they don't show an old picture."""
+    e = html.escape
+    picture = f"{e(site)}/card.png?v={version}"
+    return (f'<meta property="og:url" content="{e(site)}/"><meta property="og:image" content="{picture}">'
+            f'<meta property="og:image:type" content="image/png"><meta property="og:image:width" content="{card.WIDE}">'
+            f'<meta property="og:image:height" content="{card.HIGH}"><meta property="og:image:alt" content="{e(alt)}">'
+            f'<meta name="twitter:image" content="{picture}">')
+
+
+def headers():
+    """The headers site/_headers gives every file. Cloudflare doesn't add them to a page the worker sends."""
+    lines = (ROOT / "site" / "_headers").read_text(encoding="utf-8").partition("/*\n")[2].splitlines()
+    return dict(re.split(r":\s*", x.strip(), maxsplit=1) for x in takewhile(lambda x: x.startswith(" "), lines))
 
 
 def icon(name, main, hot):
@@ -281,7 +276,8 @@ def main():
     (DIST / "stats.js").write_text(script("STATS", stats), encoding="utf-8")
     have = faces(managers, league.get("pictures") != "none")
     (DIST / "faces.js").write_text(script("FACES", have), encoding="utf-8")
-    card(league["name"], tagline, stats, main_color, hot)
+    card.draw(DIST / "card.png", league["name"], stats, {m: DIST / "faces" / f for m, f in have.items()},
+              {m: rgb(c) for m, c in page["colors"].items()}, share_look(start, main_color, hot))
     icon(league["name"], main_color, hot)
 
     url = league.get("url", "").rstrip("/")
@@ -292,14 +288,21 @@ def main():
         "cards": "".join(f'<button type="button" class="look" value="{key}"><span data-look="{key}"><span><i></i><i></i><i></i></span>'
                          f'<span><i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i></span></span>{e(name)}</button>' for key, name in looks.items()),
         "colors": f"--main:{as_hex(main_color)};--hot:{as_hex(hot)};--on-hot:{as_hex(on_hot)};--hot-ink:light-dark({as_hex(readable(hot))},{as_hex(hot)});",
-        # Link previews need a full address, so there is no picture until url is set
-        "card": f'<meta property="og:url" content="{e(url)}/"><meta property="og:image" content="{e(url)}/card.png">'
-                f'<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">'
-                f'<meta property="og:image:alt" content="{e(league["name"])}">' if url else "",
     }
     text = (ROOT / "site" / "index.html").read_text(encoding="utf-8")
-    text = re.sub(r"\{\{(\w+)\}\}", lambda m: fill[m[1]], text)
-    (DIST / "index.html").write_text(text, encoding="utf-8")
+    champ = next((s for s in reversed(stats["seasons"]) if s["champ"]), None)
+    alt = f"{champ['y']} champ: {champ['champ']}" if champ else league["name"]
+    version = hashlib.sha256((DIST / "card.png").read_bytes()).hexdigest()[:10]
+    with_card = lambda site: re.sub(r"\{\{(\w+)\}\}", lambda m: {**fill, "card": share_tags(site, alt, version) if site else ""}[m[1]], text)
+
+    # Online, the worker sends the home page, because only it knows the site's address. Cloudflare sends any file
+    # it finds without asking the worker, so index.html is left out there and only made for your own computer.
+    WORKER.mkdir(exist_ok=True)
+    home = with_card(url or SITE)
+    (WORKER / "home.json").write_text(json.dumps({"html": home, "site": SITE, "headers": headers(),
+                                                 "version": hashlib.sha256(home.encode()).hexdigest()[:16]}), encoding="utf-8")
+    if not (os.environ.get("WRANGLER_COMMAND") or os.environ.get("WORKERS_CI")):
+        (DIST / "index.html").write_text(with_card(url), encoding="utf-8")
     print(f"Built {league['name']} in {DIST}: {len(managers)} managers, {len(have)} photos")
 
 

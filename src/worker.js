@@ -1,5 +1,15 @@
+// Two jobs: the home page, and the press box under /api/. Everything else on the site is a plain file.
+import home from "../build/home.json";
+
+// Chats only show a picture for a link if the page gives its full address, and each league's address is its own.
+// So scripts/build.py leaves a stand-in, and this puts in whichever address the page was opened at.
+function homePage(req) {
+  const headers = { ...home.headers, "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=0, must-revalidate", etag: `W/"${home.version}"` };
+  if (req.headers.get("if-none-match") === headers.etag) return new Response(null, { status: 304, headers });
+  return new Response(home.html.replaceAll(home.site, "https://" + new URL(req.url).host), { headers });
+}
+
 // The press box: league posts. Anyone can send one in, and only the editor can put it live.
-// The page and its stats are plain files. This only runs for /api/*.
 // It stays off until the ADMIN_KEY secret, the editor's passphrase, is set.
 const TYPES = ["power", "recap", "draft", "wrap", "trade", "talk"];
 const DAY = 86400e3;
@@ -118,6 +128,7 @@ async function handle(req, env) {
 
 export default {
   async fetch(req, env) {
+    if (["GET", "HEAD"].includes(req.method) && ["/", "/index.html"].includes(new URL(req.url).pathname)) return homePage(req);
     try { return await handle(req, env); }
     catch (e) {
       if (e instanceof Stop) return reply({ error: e.message }, e.status);

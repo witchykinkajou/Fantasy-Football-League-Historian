@@ -7,6 +7,7 @@
 uv run tests/test_leagues.py
 Needs a browser: uv run --with playwright==1.56.0 playwright install chromium, or set CHROMIUM to one you have.
 """
+import json
 import os
 import shutil
 import subprocess
@@ -15,6 +16,7 @@ import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from PIL import Image
 from playwright.sync_api import Error, sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -265,6 +267,39 @@ def look(browser, dist, least):
     return problems
 
 
+def try_card(dist):
+    """The link preview: a picture that isn't blank, and a page for the worker that says where it is."""
+    problems, home = [], json.loads((dist.parent / "build" / "home.json").read_text(encoding="utf-8"))
+    with Image.open(dist / "card.png") as img:
+        if img.size != (1200, 630) or len(img.getcolors(1 << 20) or range(99)) < 20:
+            problems.append("the share card is blank or the wrong size")
+    if (dist / "card.png").stat().st_size > 600_000:
+        problems.append("the share card is too heavy for chats")
+    if f'property="og:image" content="{home["site"]}/card.png?v=' not in home["html"] or "{{" in home["html"].partition("<style>")[0]:
+        problems.append("the page doesn't say where the share card is")
+    if len(home["html"].encode()) > 1_000_000:
+        problems.append("the page is over Apple's 1 MB limit for link previews")
+    return problems
+
+
+def try_worker(tmp):
+    """The worker has to put in the address each request came to, and leave everything but the home page alone."""
+    home = {"html": '<meta content="https://x.invalid/card.png">', "site": "https://x.invalid", "headers": {"X-Robots-Tag": "noindex"}, "version": "v1"}
+    source = (ROOT / "src" / "worker.js").read_text(encoding="utf-8")
+    line = 'import home from "../build/home.json";'
+    (tmp / "worker.mjs").write_text(source.replace(line, f"const home = {json.dumps(home)};"), encoding="utf-8")
+    (tmp / "ask.mjs").write_text("""import worker from "./worker.mjs";
+const ask = async (path, init) => { const r = await worker.fetch(new Request("https://a.b.workers.dev" + path, init), {}); return [r.status, r.headers.get("x-robots-tag"), await r.text()] };
+console.log(JSON.stringify([await ask("/"), await ask("/?from=chat"), await ask("/", { headers: { "if-none-match": 'W/"v1"' } }), await ask("/api/posts"), await ask("/nope")]));""")
+    r = subprocess.run(["node", tmp / "ask.mjs"], capture_output=True, text=True)
+    if line not in source or r.returncode:
+        return [f"the worker didn't run: {r.stderr[-500:]}"]
+    page, query, again, posts, nope = json.loads(r.stdout)
+    right = [200, "noindex", '<meta content="https://a.b.workers.dev/card.png">']
+    return [f"the worker answered {got}" for got, ok in ((page, page == right), (query, query == right), (again, again[0] == 304),
+                                                         (posts, posts[0] == 503), (nope, nope[0] == 404)) if not ok]
+
+
 def try_league(name, league, options):
     full = name.startswith("every page hidden")
     (league / "league.toml").write_text(SETTINGS + (FULL if full else HOUSE if "house rules" in name else ""))
@@ -279,7 +314,7 @@ def try_league(name, league, options):
                 run(script, env)
         with sync_playwright() as p:
             browser = p.chromium.launch(executable_path=os.environ.get("CHROMIUM"))
-            return look(browser, league / "dist", 3 if full else 12 if "--chopped" in (options or []) else 20)
+            return try_card(league / "dist") + look(browser, league / "dist", 3 if full else 12 if "--chopped" in (options or []) else 20)
     except (AssertionError, Error) as e:
         return [str(e)]
 
@@ -293,7 +328,10 @@ def main():
             print(f"{'FAIL' if problems else 'ok  '} {name}")
             for x in dict.fromkeys(problems):
                 print("     " + x)
+        worker = try_worker(Path(tempfile.mkdtemp(dir=tmp)))
+    print(f"{'FAIL' if worker else 'ok  '} the worker sends the home page", *worker, sep="\n     " if worker else "")
     print(f"{len(LEAGUES) - failed} of {len(LEAGUES)} leagues passed")
+    failed += bool(worker)
     return failed
 
 
