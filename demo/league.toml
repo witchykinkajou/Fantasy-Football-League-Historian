@@ -11,6 +11,12 @@ last_season = 2026
 primary = "#12372a"
 accent = "#f2b134"
 
+# The rest get a color automatically
+[colors.managers]
+Avery = "#0b6b3a"
+Blake = "#1f4fb0"
+Casey = "#9c2216"
+
 [last_place]
 name = "Toilet bowl"
 icon = "🚽"

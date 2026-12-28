@@ -37,6 +37,7 @@ uv run scripts/build.py     # put the site together in dist/
 5. Open `dist/index.html` and check the names. Fix any under `[[managers]]`, then run the last two again.
 
 Everything you can change is explained in `league/league.example.toml`.
+That includes the site's two colors and a color for each manager, which their name, charts and page use.
 
 **On Sleeper:** redraft, keeper and dynasty leagues work, including ones that also play the weekly median. Elimination
 (guillotine) leagues don't yet. Names start out as Sleeper usernames. Sleeper sometimes rescores old games without

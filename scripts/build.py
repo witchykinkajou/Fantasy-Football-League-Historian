@@ -25,7 +25,7 @@ from league import ROOT, Problem, folder, settings
 
 DIST = Path(os.environ.get("DIST_DIR") or ROOT / "dist")
 PHOTO_TYPES = {".jpg", ".jpeg", ".png", ".heic", ".heif", ".webp"}
-PAGES = ["home", "press", "years", "all", "radar", "playoffs", "draft", "waivers", "luck", "rivals", "deals", "managers", "lore"]
+PAGES = ["home", "season", "press", "years", "all", "radar", "playoffs", "draft", "waivers", "luck", "rivals", "deals", "managers", "lore"]
 SOURCES = {"espn": "Records, scores and moves come from ESPN and are checked against its standings.",
            "sleeper": "Records, scores and moves come from Sleeper and are checked against its standings.",
            "demo": "This is a demo. Every person, player and score in it is made up."}
@@ -57,6 +57,23 @@ def palette(colors):
         while contrast(main, white) < 7:
             main = tuple(int(c * 0.94) for c in main)
     return main, hot, max((main, white, (0, 0, 0)), key=lambda c: (contrast(c, hot) >= 4.5, c == main, contrast(c, hot)))
+
+
+def manager_colors(chosen, managers):
+    """The colors set for managers, darkened only if white text would be hard to read on them."""
+    if not isinstance(chosen, dict):
+        raise Problem('Put manager colors under [colors.managers], one line each, like Sam = "#1f4fb0".')
+    out = {}
+    for name, color in chosen.items():
+        if name not in managers:
+            raise Problem(f"[colors.managers] has a color for {name}, who isn't in the league. The names are: {', '.join(managers)}.")
+        shade = rgb(color)
+        if contrast(shade, (255, 255, 255)) < 5.5:
+            print(f"Note: {name}'s color is too light for white text, so the site uses a darker shade of it.")
+            while contrast(shade, (255, 255, 255)) < 5.5:
+                shade = tuple(int(c * 0.96) for c in shade)
+        out[name] = as_hex(shade)
+    return out
 
 
 def readable(color):
@@ -189,6 +206,7 @@ def page_settings(config, managers):
     return {"rivalries": rivalries, "hide": hide, "commissioner": config["league"].get("commissioner", ""),
             "last": {"name": title, "title": f"{title} loser" if "name" in last else title, "loser": loser, "icon": last.get("icon", "🚽")},
             "headlines": config.get("headlines", {}), "intros": config.get("intros", {}),
+            "colors": manager_colors(config.get("colors", {}).get("managers", {}), managers),
             "lore": {"text": text, "punishments": punishments, "sections": lore.get("sections", [])},
             "nicknames": {m["name"]: m["nicknames"] for m in config.get("managers", []) if m.get("nicknames")}}
 
@@ -228,7 +246,7 @@ def main():
     fill = {
         "name": e(league["name"]), "tagline": e(tagline), "subtitle": e(f"Est. {league.get('established', first)}. {tagline}"),
         "footer": e(league.get("footer", "")), "source": SOURCES.get(league.get("platform"), ""),
-        "last_icon": e(page["last"]["icon"]), "last_loser": e(page["last"]["title"]),
+        "main": as_hex(main_color),
         "colors": f"--main:{as_hex(main_color)};--hot:{as_hex(hot)};--on-hot:{as_hex(on_hot)};--hot-ink:light-dark({as_hex(readable(hot))},{as_hex(hot)});",
         # Link previews need a full address, so there is no picture until url is set
         "card": f'<meta property="og:url" content="{e(url)}/"><meta property="og:image" content="{e(url)}/card.png">'

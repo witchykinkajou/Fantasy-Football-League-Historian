@@ -32,6 +32,12 @@ LEAGUES = {
 }
 SETTINGS = '[league]\nname = "Test </script> & League"\nplatform = "demo"\ntagline = "\\"Quotes\\" & <b>tags</b>"\n'
 FULL = """commissioner = "Avery"
+[colors]
+primary = "#ffe14d"
+accent = "#1b1b1b"
+[colors.managers]
+Avery = "#ffffff"
+"Casey & Sam" = "#000000"
 [last_place]
 name = "Sacko"
 rule = "none"
@@ -49,7 +55,7 @@ story = "Bad trade."
 champion = "{name} has the belt"
 [pages]
 press_box = true
-hide = ["years", "all", "radar", "playoffs", "draft", "waivers", "luck", "rivals", "deals", "managers"]
+hide = ["season", "years", "all", "radar", "playoffs", "draft", "waivers", "luck", "rivals", "deals", "managers"]
 [lore]
 text = "Once upon a time."
 punishments = {2024 = "Wore the hat"}
@@ -74,18 +80,21 @@ def look(browser, dist, least):
         page.set_default_timeout(5000)
         if problems:
             return problems
-        tabs = page.eval_on_selector_all("#tabs a", "a => a.map(x => x.hash)")
-        if len(tabs) < least:
-            problems.append(f"only {len(tabs)} tabs")
-        for tab in tabs:
+        links = lambda where: page.eval_on_selector_all(where, "a => a.map(x => x.getAttribute('href'))")
+        pages = []
+        for tab in links("#tabs a"):
             page.evaluate("h => { location.hash = h }", tab)
-            page.wait_for_selector(f"#s-{tab[1:]}.on")
-            for when in ("now", "all"):
-                button = page.locator(f"main > section.on [data-when={when}]")
-                if button.count():
-                    button.first.click()
-                text = page.inner_text("body")
-                problems += [f"{tab} at {width} wide shows {b}" for b in BROKEN if b in text]
+            page.wait_for_function("h => document.querySelector('#tabs [aria-current]')?.hash === h", arg=tab)
+            pages += links("#sub a") if page.locator("#sub").is_visible() else [tab]
+        if len(pages) < least:
+            problems.append(f"only {len(pages)} pages")
+        # Every page, then the first and last manager and season
+        extra = [links(f"{where} a") for where in ("#pins", "#yearbar") if page.locator(where).get_attribute("hidden") is None]
+        for tab in pages + [x for some in extra for x in dict.fromkeys((some[0], some[-1]))]:
+            page.evaluate("h => { location.hash = h }", tab)
+            page.wait_for_selector(f"#s-{tab[1:].split('/')[0]}.on")
+            text = page.inner_text("body")
+            problems += [f"{tab} at {width} wide shows {b}" for b in BROKEN if b in text]
             if page.evaluate("document.documentElement.scrollWidth > innerWidth + 1"):
                 problems.append(f"{tab} is wider than a {width} screen")
         page.close()
@@ -102,7 +111,7 @@ def try_league(name, league, options):
             run(script, env)
         with sync_playwright() as p:
             browser = p.chromium.launch(executable_path=os.environ.get("CHROMIUM"))
-            return look(browser, league / "dist", 3 if full else 10)
+            return look(browser, league / "dist", 3 if full else 16)
     except (AssertionError, Error) as e:
         return [str(e)]
 

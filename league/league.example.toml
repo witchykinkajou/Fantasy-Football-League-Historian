@@ -19,6 +19,12 @@ last_season = 2026
 primary = "#12372a"
 accent = "#f2b134"
 
+# Every manager gets a color automatically. To pick one, add a line here with the name the site shows.
+# Colors too light for white text are darkened.
+[colors.managers]
+# Sam = "#1f4fb0"
+# "Alex & Jo" = "#9c2216"
+
 # Names come from the platform. Use these to change one, or when a team changed hands.
 # "team" is the team number. "from" and "through" are optional seasons.
 # [[managers]]
@@ -59,7 +65,7 @@ rule = "worst_record"
 
 [pages]
 press_box = false           # posts from league members. Needs a passphrase, see the README.
-hide = []                   # any of: years, all, radar, playoffs, draft, waivers, luck, rivals, deals, managers, lore
+hide = []                   # any of: season, years, all, radar, playoffs, draft, waivers, luck, rivals, deals, managers, lore
 
 # The lore page stays hidden until something is here.
 # [lore]
