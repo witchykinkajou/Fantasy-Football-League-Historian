@@ -1,7 +1,7 @@
 # Fantasy Football League Historian
 
-Turn your fantasy football league into its own history website: champions, all-time standings, a skill radar for every
-manager, draft steals and busts, waiver pickups, luck, rivalries, trades and career pages.
+Turn your fantasy football league into its own history website: champions, all-time standings, every score week by
+week, schedule swaps, GOAT sliders, a skill radar for every manager, draft steals and busts, waiver pickups, luck, rivalries, trades and career pages.
 
 Each league runs its own copy, free, on its own Cloudflare account. Nobody else holds your league's data or logins.
 
@@ -37,11 +37,13 @@ uv run scripts/build.py     # put the site together in dist/
 5. Open `dist/index.html` and check the names. Fix any under `[[managers]]`, then run the last two again.
 
 Everything you can change is explained in `league/league.example.toml`.
+That includes the site's two colors and a color for each manager, which their name, charts and page use.
 
 **On Sleeper:** redraft, keeper, dynasty and chopped (guillotine) leagues work, including ones that also play the weekly
-median. In a dynasty league, rookie drafts are judged against the other players drafted. Names
-start out as Sleeper usernames. Sleeper sometimes rescores old games without updating its standings, so `check.py` may note small differences. A chopped league can add its own
-house rules, such as 100 points when a quarterback makes a tackle. Sleeper's data is free for non-commercial use only.
+median. In a dynasty league, rookie drafts are judged against the other players drafted. A chopped league can add its own
+house rules, such as 100 points when a quarterback makes a tackle. Names start out as Sleeper usernames, and managers get
+their Sleeper profile pictures. Sleeper sometimes rescores old games without updating its standings, so `check.py` may
+note small differences. Sleeper's data is free for non-commercial use only.
 
 ## Put it online
 

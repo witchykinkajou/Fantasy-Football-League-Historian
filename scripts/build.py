@@ -25,7 +25,7 @@ from league import ROOT, Problem, folder, settings
 
 DIST = Path(os.environ.get("DIST_DIR") or ROOT / "dist")
 PHOTO_TYPES = {".jpg", ".jpeg", ".png", ".heic", ".heif", ".webp"}
-PAGES = ["home", "press", "years", "all", "radar", "playoffs", "draft", "waivers", "luck", "rivals", "deals", "managers", "lore"]
+PAGES = ["home", "season", "press", "years", "all", "chop", "wall", "swap", "goat", "radar", "playoffs", "draft", "waivers", "luck", "rivals", "deals", "managers", "lore"]
 SOURCES = {"espn": "Records, scores and moves come from ESPN and are checked against its standings.",
            "sleeper": "Records, scores and moves come from Sleeper and are checked against its standings.",
            "demo": "This is a demo. Every person, player and score in it is made up."}
@@ -57,6 +57,23 @@ def palette(colors):
         while contrast(main, white) < 7:
             main = tuple(int(c * 0.94) for c in main)
     return main, hot, max((main, white, (0, 0, 0)), key=lambda c: (contrast(c, hot) >= 4.5, c == main, contrast(c, hot)))
+
+
+def manager_colors(chosen, managers):
+    """The colors set for managers, darkened only if white text would be hard to read on them."""
+    if not isinstance(chosen, dict):
+        raise Problem('Put manager colors under [colors.managers], one line each, like Sam = "#1f4fb0".')
+    out = {}
+    for name, color in chosen.items():
+        if name not in managers:
+            raise Problem(f"[colors.managers] has a color for {name}, who isn't in the league. The names are: {', '.join(managers)}.")
+        shade = rgb(color)
+        if contrast(shade, (255, 255, 255)) < 5.5:
+            print(f"Note: {name}'s color is too light for white text, so the site uses a darker shade of it.")
+            while contrast(shade, (255, 255, 255)) < 5.5:
+                shade = tuple(int(c * 0.96) for c in shade)
+        out[name] = as_hex(shade)
+    return out
 
 
 def readable(color):
@@ -96,12 +113,12 @@ def square(path, size=320):
     return clean
 
 
-def faces(managers):
+def faces(managers, from_platform):
     from pillow_heif import register_heif_opener
     register_heif_opener()
     names, have, photos = {key(m): m for m in managers}, {}, folder() / "photos"
     for path in sorted(photos.iterdir()) if photos.is_dir() else []:
-        if path.name.startswith(".") or path.suffix.lower() == ".md":
+        if path.name.startswith(".") or path.suffix.lower() == ".md" or path.is_dir():
             continue
         name = names.get(key(path.stem))
         if not name:
@@ -111,14 +128,23 @@ def faces(managers):
         elif name in have:
             print(f"Skipped {path.name}: {name} already has a photo")
         else:
-            try:
-                out = f"{managers.index(name)}.jpg"
-                (DIST / "faces").mkdir(exist_ok=True)
-                square(path).save(DIST / "faces" / out, quality=84, optimize=True)
-                have[name] = out
-            except Exception as error:
-                print(f"Skipped {path.name}: couldn't read it ({type(error).__name__})")
+            add_face(have, managers, name, path)
+    # Pictures from Sleeper fill in for anyone without a photo of their own
+    listed = photos / "sleeper" / "names.json"
+    for name, file in json.loads(listed.read_text(encoding="utf-8")).items() if from_platform and listed.is_file() else ():
+        if name in managers and name not in have:
+            add_face(have, managers, name, listed.parent / Path(file).name)
     return have
+
+
+def add_face(have, managers, name, path):
+    try:
+        out = f"{managers.index(name)}.jpg"
+        (DIST / "faces").mkdir(exist_ok=True)
+        square(path).save(DIST / "faces" / out, quality=84, optimize=True)
+        have[name] = out
+    except Exception as error:
+        print(f"Skipped the picture for {name}: couldn't read it ({type(error).__name__})")
 
 
 def card(name, tagline, stats, main, hot):
@@ -189,6 +215,7 @@ def page_settings(config, managers):
     return {"rivalries": rivalries, "hide": hide, "commissioner": config["league"].get("commissioner", ""),
             "last": {"name": title, "title": f"{title} loser" if "name" in last else title, "loser": loser, "icon": last.get("icon", "🚽")},
             "headlines": config.get("headlines", {}), "intros": config.get("intros", {}),
+            "colors": manager_colors(config.get("colors", {}).get("managers", {}), managers),
             "lore": {"text": text, "punishments": punishments, "sections": lore.get("sections", [])},
             "nicknames": {m["name"]: m["nicknames"] for m in config.get("managers", []) if m.get("nicknames")}}
 
@@ -219,7 +246,7 @@ def main():
     shutil.copy(ROOT / "site" / "_headers", DIST)
     (DIST / "league.js").write_text(script("LEAGUE", page), encoding="utf-8")
     (DIST / "stats.js").write_text(script("STATS", stats), encoding="utf-8")
-    have = faces(managers)
+    have = faces(managers, league.get("pictures") != "none")
     (DIST / "faces.js").write_text(script("FACES", have), encoding="utf-8")
     card(league["name"], tagline, stats, main_color, hot)
     icon(league["name"], main_color, hot)
@@ -228,7 +255,7 @@ def main():
     fill = {
         "name": e(league["name"]), "tagline": e(tagline), "subtitle": e(f"Est. {league.get('established', first)}. {tagline}"),
         "footer": e(league.get("footer", "")), "source": SOURCES.get(league.get("platform"), ""),
-        "last_icon": e(page["last"]["icon"]), "last_loser": e(page["last"]["title"]),
+        "main": as_hex(main_color),
         "colors": f"--main:{as_hex(main_color)};--hot:{as_hex(hot)};--on-hot:{as_hex(on_hot)};--hot-ink:light-dark({as_hex(readable(hot))},{as_hex(hot)});",
         # Link previews need a full address, so there is no picture until url is set
         "card": f'<meta property="og:url" content="{e(url)}/"><meta property="og:image" content="{e(url)}/card.png">'

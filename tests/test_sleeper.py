@@ -66,7 +66,8 @@ def pretend(raw, plays_median, keepers, dynasty):
             for m in info["members"][:3]:
                 web.setdefault(f"/user/{m['id']}/leagues/nfl/{year}", []).append(league)
         before = lid
-        web[f"/league/{lid}/users"] = [{"user_id": m["id"], "display_name": m["firstName"]} for m in info["members"]]
+        web[f"/league/{lid}/users"] = [{"user_id": m["id"], "display_name": m["firstName"], "avatar": f"face{m['id']}",
+                                       "metadata": {"avatar": f"{sleeper.PICTURES}uploads/team{m['id']}.jpg"}} for m in info["members"]]
         web[f"/league/{lid}/rosters"] = [{"roster_id": t["id"], "owner_id": t["primaryOwner"], "settings": {
             "wins": r["wins"], "losses": r["losses"], "ties": r["ties"], "fpts": int(r["pointsFor"]), "fpts_decimal": round(r["pointsFor"] % 1 * 100),
             "eliminated": t["choppedWeek"], "fpts_against": int(r["pointsAgainst"]), "fpts_against_decimal": round(r["pointsAgainst"] % 1 * 100)}}
@@ -114,6 +115,22 @@ def pretend(raw, plays_median, keepers, dynasty):
                 for m in load(f"moves{w:02}")["transactions"]] + [{"transaction_id": f"no{w}", "type": "waiver", "status": "failed", "adds": {"1": 1}}]
     web["/players/nfl"] = people
     return web
+
+
+def pictures(here, managers, env):
+    """Everyone should get their own profile picture, or their team's when the settings ask for that."""
+    out, copies = [], here / "photos" / "sleeper"
+    for choice, word in (("profile", "avatars/face"), ("team", "uploads/team"), ("none", None)):
+        if choice != "profile":
+            (here / "league.toml").write_text(f'[league]\nname = "Test"\npictures = "{choice}"\n')
+            script("stats.py", env)
+        listed = json.loads((copies / "names.json").read_text()) if (copies / "names.json").exists() else {}
+        found = {m: (copies / f).read_text() for m, f in listed.items()}
+        if sorted(found) != (sorted(managers) if word else []) or not all(word in x for x in found.values()) or len(set(found.values())) != len(found):
+            out.append(f"{choice} pictures went to the wrong managers: {found}")
+    if sleeper.picture("https://example.com/avatars/x") or sleeper.picture("http://sleepercdn.com/avatars/x"):
+        out.append("a picture came from somewhere other than Sleeper")
+    return out
 
 
 def script(name, env, *args):
@@ -193,11 +210,11 @@ def main():
                         web = pretend(Path(tmp) / "demo" / "raw", plays_median, name == "keepers", name == "dynasty")
                         # Start from the oldest season, so both directions of the search are used
                         oldest = min(k for k in web if k.startswith("/league/") and k.count("/") == 2)
-                        sleeper.download(oldest.split("/")[-1], here / "raw", get=web.get)
+                        sleeper.download(oldest.split("/")[-1], here / "raw", get=web.get, fetch=lambda url: url.encode())
                     script("check.py", env)
                     script("stats.py", env)
                     results.append(json.loads((here / "stats.json").read_text()))
-                problems = compare(*results, keepers, plays_median)
+                problems = compare(*results, keepers, plays_median) + pictures(Path(tmp) / "sleeper", results[1]["managers"], env)
                 if name == "dynasty":
                     late = [p for p in results[1]["busts"] + results[1]["now"]["busts"] if p["y"] > 2024]
                     if not late or any(p["f"] > 40 for p in late):  # ranked among the 40 drafted, not the whole NFL

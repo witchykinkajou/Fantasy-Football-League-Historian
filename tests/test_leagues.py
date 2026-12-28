@@ -28,10 +28,22 @@ LEAGUES = {
     "twenty teams, six in the playoffs": ["--teams", "20", "--first", "2024", "--playoffs", "6"],
     "superflex": ["--teams", "12", "--shape", "superflex", "--first", "2023"],
     "every page hidden, everything else set": ["--first", "2024"],
+    "chopped, nine weeks in": ["--first", "2024", "--teams", "16", "--chopped", "--through", "9"],
+    "chopped, with house rules": ["--first", "2025", "--teams", "12", "--chopped", "--through", "9"],
+    "chopped, finished": ["--first", "2024", "--teams", "16", "--chopped", "--through", "99"],
+    "chopped, first season, week 1 done": ["--first", "2026", "--teams", "12", "--chopped", "--through", "1"],
+    "chopped this year only": ["--first", "2023", "--teams", "12", "--through", "6", "--chopped", "2026"],
+    "chopped once, long ago": ["--first", "2022", "--teams", "12", "--chopped", "2023"],
     "defensive players": ["--teams", "12", "--shape", "defense", "--first", "2023", "--playoffs", "6"],
 }
 SETTINGS = '[league]\nname = "Test </script> & League"\nplatform = "demo"\ntagline = "\\"Quotes\\" & <b>tags</b>"\n'
 FULL = """commissioner = "Avery"
+[colors]
+primary = "#ffe14d"
+accent = "#1b1b1b"
+[colors.managers]
+Avery = "#ffffff"
+"Casey & Sam" = "#000000"
 [last_place]
 name = "Sacko"
 rule = "none"
@@ -49,12 +61,13 @@ story = "Bad trade."
 champion = "{name} has the belt"
 [pages]
 press_box = true
-hide = ["years", "all", "radar", "playoffs", "draft", "waivers", "luck", "rivals", "deals", "managers"]
+hide = ["season", "years", "all", "chop", "wall", "swap", "goat", "radar", "playoffs", "draft", "waivers", "luck", "rivals", "deals", "managers"]
 [lore]
 text = "Once upon a time."
 punishments = {2024 = "Wore the hat"}
 sections = [{title = "Draft night", text = "Somewhere"}]
 """
+HOUSE = '[[house_rules]]\nposition = "QB"\nstat = "pass_touchdown"\npoints = 10\ncalled = "Bonus <b>"\n'
 BROKEN = ["undefined", "NaN", "Infinity", "[object", "{{"]
 
 
@@ -62,6 +75,84 @@ def run(script, env, *args):
     r = subprocess.run([sys.executable, ROOT / "scripts" / script, *args], env=env, capture_output=True, text=True)
     if r.returncode:
         raise AssertionError(f"{script} failed:\n{r.stdout[-1500:]}{r.stderr[-1500:]}")
+
+
+def try_wall(page, width):
+    """Every story on the Weekly page needs a headline, a total for each manager and a game that adds up."""
+    problems, tiles = [], page.locator("#tiles [data-i]").count()
+    if tiles != page.evaluate("2 * window.STATS.games.filter(g => g.k === 'regular').length"):
+        problems.append(f"the wall has {tiles} tiles, not one per score")
+    for button in page.locator("#wpick button").all():
+        button.click()
+        story, text = button.inner_text(), page.inner_text("#s-wall")
+        problems += [f"{story} at {width} wide shows {b}" for b in BROKEN if b in text]
+        if not page.inner_text("#wsay") or not all(page.locator("#tiles .wr:not(.wh) > em").all_inner_texts()):
+            problems.append(f"{story} at {width} wide is missing its headline or a total")
+    page.focus("#tiles")
+    for arrow in ("ArrowLeft", "ArrowDown", "ArrowRight", "ArrowUp"):
+        page.keyboard.press(arrow)
+    if page.locator("#tiles .on").count() != 2:
+        problems.append(f"the wall at {width} wide doesn't mark both sides of a game")
+    seen = page.evaluate("""() => { const w = document.querySelector("#tiles"), b = w.getBoundingClientRect(),
+        n = w.querySelector(".wr:not(.wh) > b").getBoundingClientRect(), t = w.querySelector(".wr:not(.wh) > em").getBoundingClientRect();
+        return b.right <= innerWidth && n.left >= b.left - 1 && t.right <= b.right + 1 && t.left - n.right > 30 }""")
+    if not seen:
+        problems.append(f"the wall at {width} wide hides the names or totals")
+    return problems
+
+
+def try_extras(page, tab, width):
+    """The pages with something to press."""
+    problems = []
+    if tab == "#home" and width > 900:
+        before, cut = page.inner_text("#extra"), page.evaluate("() => { const e = document.querySelector('#extra'); return e.scrollHeight > e.clientHeight + 1 }")
+        if cut:
+            problems.append("the sidebar cuts something off")
+        if page.locator("#extra button").count() and page.locator("#extra button").is_visible():
+            page.click("#extra button")
+            if page.inner_text("#extra") == before:
+                problems.append("the sidebar has no other story to tell")
+    if page.locator("section.on .chopped").count():
+        # One tile for every score, and the arrow keys read them
+        tiles = page.evaluate("""() => { const c = window.STATS.seasons.find(s => s.y === (+location.hash.split("/")[1] || window.STATS.seasons.at(-1).y)).chop;
+            return Object.values(c.scores).flat().filter(p => p !== null).length }""")
+        if page.locator("section.on .chopped rect").count() != tiles:
+            problems.append(f"{tab} doesn't have one tile per score")
+        if page.evaluate("window.STATS.seasons.at(-1).chop?.extra.length") and tab == "#season" and "’s Bonus <b>" not in page.inner_text("section.on .tell"):
+            problems.append("a score with house rule points doesn't say so")
+        page.mouse.move(0, 0)  # resting on a tile would pick it
+        before = page.inner_text("section.on .tell")
+        page.locator("section.on .chopped").press("ArrowUp")
+        if page.inner_text("section.on .tell") == before:
+            problems.append(f"{tab} doesn't answer the arrow keys")
+    if page.evaluate("window.STATS.games.length === 0") and "0-0" in page.inner_text("main"):
+        problems.append(f"{tab} at {width} wide shows a 0-0 record in a league without games")
+    if tab == "#swap":
+        # With their own schedule, everyone keeps the record their head-to-head games gave them
+        wrong = page.evaluate("""() => { const y = +document.querySelector("#sy").value, won = {};
+            for (const g of window.STATS.games) if (g.y === y && g.k === "regular" && g.win) won[g.win] = (won[g.win] || 0) + 1;
+            return [...document.querySelectorAll("#sgrid button")].filter(b => b.dataset.a === b.dataset.b
+                && +b.textContent.split("-")[0] !== (won[b.dataset.a] || 0)).map(b => b.dataset.a) }""")
+        problems += [f"the swap page changes {m}'s real record" for m in wrong]
+        page.locator("#sgrid button").last.click()
+    if tab == "#goat":
+        before = page.inner_text("#ranks")
+        for dial in page.locator(".dials input").all():
+            dial.fill("0")
+        if "Turn something up" not in page.inner_text("#gsay"):
+            problems.append("the GOAT page has a winner with every slider at zero")
+        page.locator(".dials input").nth(2).fill("10")
+        if not page.url.endswith("#goat/0-0-10-0-0"):
+            problems.append("the GOAT link doesn't keep the settings")
+        page.click("#gback")
+        if page.inner_text("#ranks") != before:
+            problems.append("starting over doesn't bring back the first ranking")
+    if tab == "#home" and page.locator("#bump [role=button]").count() and page.locator("#bump").is_visible():
+        page.locator("#bump [role=button]").first.press("Enter")
+        if not page.locator("#s-home .zoom").first.is_visible() or "Week" not in page.inner_text("#s-home .tell"):
+            problems.append("a finish doesn't open its season")
+    text = page.inner_text("body")
+    return problems + [f"{tab} at {width} wide shows {b} after pressing things" for b in BROKEN if b in text]
 
 
 def look(browser, dist, least):
@@ -74,18 +165,25 @@ def look(browser, dist, least):
         page.set_default_timeout(5000)
         if problems:
             return problems
-        tabs = page.eval_on_selector_all("#tabs a", "a => a.map(x => x.hash)")
-        if len(tabs) < least:
-            problems.append(f"only {len(tabs)} tabs")
-        for tab in tabs:
+        links = lambda where: page.eval_on_selector_all(where, "a => a.map(x => x.getAttribute('href'))")
+        pages = []
+        for tab in links("#tabs a"):
             page.evaluate("h => { location.hash = h }", tab)
-            page.wait_for_selector(f"#s-{tab[1:]}.on")
-            for when in ("now", "all"):
-                button = page.locator(f"main > section.on [data-when={when}]")
-                if button.count():
-                    button.first.click()
-                text = page.inner_text("body")
-                problems += [f"{tab} at {width} wide shows {b}" for b in BROKEN if b in text]
+            page.wait_for_function("h => document.querySelector('#tabs [aria-current]')?.hash === h", arg=tab)
+            pages += links("#sub a") if page.locator("#sub").is_visible() else [tab]
+        if len(pages) < least:
+            problems.append(f"only {len(pages)} pages")
+        # Every page, then the first and last manager and season
+        extra = [links(f"{where} a") for where in ("#pins", "#yearbar") if page.locator(where).get_attribute("hidden") is None]
+        for tab in pages + [x for some in extra for x in dict.fromkeys((some[0], some[-1]))]:
+            page.evaluate("h => new Promise(done => { if (location.hash === h) return done(); addEventListener('hashchange', done, { once: true }); location.hash = h })", tab)
+            page.wait_for_selector(f"#s-{tab[1:].split('/')[0]}.on")
+            text = page.inner_text("body")
+            problems += [f"{tab} at {width} wide shows {b}" for b in BROKEN if b in text]
+            # The browser jumps to anything whose id matches the address, so links would open partway down
+            if page.locator(f"[id='{tab[1:].split('/')[0]}']").count():
+                problems.append(f"something on the page is named {tab[1:]}, like its address")
+            problems += try_wall(page, width) if tab == "#wall" else try_extras(page, tab, width)
             if page.evaluate("document.documentElement.scrollWidth > innerWidth + 1"):
                 problems.append(f"{tab} is wider than a {width} screen")
         page.close()
@@ -94,7 +192,7 @@ def look(browser, dist, least):
 
 def try_league(name, league, options):
     full = name.startswith("every page hidden")
-    (league / "league.toml").write_text(SETTINGS + (FULL if full else ""))
+    (league / "league.toml").write_text(SETTINGS + (FULL if full else HOUSE if "house rules" in name else ""))
     env = {**os.environ, "LEAGUE_DIR": str(league), "RAW_DIR": str(league / "raw"), "DIST_DIR": str(league / "dist")}
     try:
         run("demo.py", env, *options)
@@ -102,7 +200,7 @@ def try_league(name, league, options):
             run(script, env)
         with sync_playwright() as p:
             browser = p.chromium.launch(executable_path=os.environ.get("CHROMIUM"))
-            return look(browser, league / "dist", 3 if full else 10)
+            return look(browser, league / "dist", 3 if full else 12 if "--chopped" in options else 20)
     except (AssertionError, Error) as e:
         return [str(e)]
 
