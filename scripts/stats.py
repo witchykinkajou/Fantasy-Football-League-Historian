@@ -261,7 +261,7 @@ def main():
                 warnings.append(f"{season} {name[i]}: lineup credit does not add up to team points")
             rows.append({"y": season, "m": name[i], "seed": t["playoffSeed"], "cut": t.get("choppedWeek"),
                          "fin": t.get("rankCalculatedFinal") or None, "po": t["playoffSeed"] <= in_playoffs and not league.get("chopped"),
-                         "w": rec["wins"], "l": rec["losses"], "t": rec["ties"], "pf": r2(rec["pointsFor"]),
+                         "w": rec["wins"], "l": rec["losses"], "t": rec["ties"], "pf": r2(sum(reg) if league.get("chopped") else rec["pointsFor"]),
                          "pa": r2(rec["pointsAgainst"]), "xw": r2(expected[i]), "rg": len(reg), "rp": r2(sum(reg)),
                          "pg": len(post), "pp": r2(sum(post)), "g": len(mine), "dr": r2(credit[i]["DRAFT"]),
                          "ad": r2(credit[i]["ADD"]), "tr": r2(credit[i]["TRADE"]),
