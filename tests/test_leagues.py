@@ -8,6 +8,7 @@ uv run tests/test_leagues.py
 Needs a browser: uv run --with playwright==1.56.0 playwright install chromium, or set CHROMIUM to one you have.
 """
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -18,6 +19,7 @@ from playwright.sync_api import Error, sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
 LEAGUES = {
+    "the demo this project comes with": None,
     "standard, ten teams": [],
     "first season, week 1 done": ["--first", "2026", "--through", "1"],
     "first season, finished": ["--first", "2026", "--through", "99"],
@@ -166,6 +168,23 @@ def try_extras(page, tab, width):
     return problems + [f"{tab} at {width} wide shows {b} after pressing things" for b in BROKEN if b in text]
 
 
+def try_mode(page, width):
+    """Light and dark stick after a reload, and auto goes back to following the device."""
+    problems, back = [], lambda: page.evaluate("getComputedStyle(document.querySelector('#page')).backgroundColor")
+    shades = {}
+    for choice in ("dark", "light", "auto"):
+        page.click(f"#mode [data-v={choice}]")
+        page.reload(timeout=30000)
+        shades[choice] = back()
+        if page.get_attribute(f"#mode [data-v={choice}]", "aria-pressed") != "true":
+            problems.append(f"{choice} mode at {width} wide is forgotten after a reload")
+    page.emulate_media(color_scheme="dark")
+    if shades["light"] == shades["dark"] or shades["auto"] != shades["light"] or back() != shades["dark"]:
+        problems.append(f"light and dark at {width} wide don't show the right colors: {shades}")
+    page.emulate_media(color_scheme="light")
+    return problems
+
+
 def look(browser, dist, least):
     problems = []
     for width in (1300, 390):
@@ -182,6 +201,7 @@ def look(browser, dist, least):
             page.evaluate("h => { location.hash = h }", tab)
             page.wait_for_function("h => document.querySelector('#tabs [aria-current]')?.hash === h", arg=tab)
             pages += links("#sub a") if page.locator("#sub").is_visible() else [tab]
+        problems += try_mode(page, width)
         if len(pages) < least:
             problems.append(f"only {len(pages)} pages")
         # Every page, then the first and last manager and season
@@ -206,12 +226,16 @@ def try_league(name, league, options):
     (league / "league.toml").write_text(SETTINGS + (FULL if full else HOUSE if "house rules" in name else ""))
     env = {**os.environ, "LEAGUE_DIR": str(league), "RAW_DIR": str(league / "raw"), "DIST_DIR": str(league / "dist")}
     try:
-        run("demo.py", env, *options)
-        for script in ("check.py", "stats.py", "build.py"):
-            run(script, env)
+        if options is None:  # its saved stats have to keep working when the pages change
+            shutil.copy(ROOT / "demo" / "stats.json", league)
+            run("build.py", env)
+        else:
+            run("demo.py", env, *options)
+            for script in ("check.py", "stats.py", "build.py"):
+                run(script, env)
         with sync_playwright() as p:
             browser = p.chromium.launch(executable_path=os.environ.get("CHROMIUM"))
-            return look(browser, league / "dist", 3 if full else 12 if "--chopped" in options else 20)
+            return look(browser, league / "dist", 3 if full else 12 if "--chopped" in (options or []) else 20)
     except (AssertionError, Error) as e:
         return [str(e)]
 
