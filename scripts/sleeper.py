@@ -59,8 +59,6 @@ def seasons(get, league_id):
         if not later:
             break
         newest = later
-    if newest["settings"].get("type") == 3:
-        raise Problem("This is an elimination league, with no head-to-head games. Those aren't supported yet.")
     out, league = [], newest
     while league:
         # A league nobody ever played in can still be marked complete
@@ -103,7 +101,27 @@ class Season:
         start = next((w for w, rows in self.weeks.items() if any(m.get("matchup_id") and m.get("points") for m in rows.values())), 99)
         spans = [[w] for w in range(start, playoffs if rounds else self.end + 1)]
         self.regular, self.periods = len(spans), dict(enumerate(spans + rounds, 1))
+        self.chopped = {}
+        if s.get("type") == 3:
+            self.set_chops(start)
         self.stats = {w: x or {} for w, x in weekly(get, f"/stats/nfl/regular/{self.year}", range(1, self.done + 1)).items()}
+
+    def set_chops(self, start):
+        """A chopped league has no games. The lowest score goes home each week, until one team is left."""
+        # A team thrown out before the first scores counts as gone in the first week
+        self.chopped = {r["roster_id"]: max(w, start) if (w := (r.get("settings") or {}).get("eliminated")) else None for r in self.rosters}
+        gone = [w for w in self.chopped.values() if w]
+        if self.league["status"] == "complete":
+            # Sleeper keeps handing out scores after the winner is known
+            self.end = self.done = max(gone) if len(gone) == len(self.rosters) - 1 else self.done
+        else:
+            self.end = max(self.done, min(17, start + len(self.rosters) - 2))
+        self.last = min(self.done + 1, self.end)
+        self.weeks = {w: rows for w, rows in self.weeks.items() if w <= self.last}
+        for w in range(len(self.weeks) + 1, self.last + 1):
+            self.weeks[w] = {m["roster_id"]: m for m in self.get(f"/league/{self.id}/matchups/{w}") or []}
+        self.periods = {i: [w] for i, w in enumerate(range(start, self.end + 1), 1)}
+        self.regular = len(self.periods)
 
     def player(self, pid):
         p = self.people.get(pid) or {}
@@ -149,6 +167,9 @@ class Season:
                 "winner": won if max(span) <= self.done else "UNDECIDED"}
 
     def schedule(self):
+        if self.chopped:  # one entry a week for each team still in it
+            return [{"id": f"{p}-{t}", "matchupPeriodId": p, "home": self.side(t, span), "playoffTierType": "NONE", "winner": "UNDECIDED"}
+                    for p, span in self.periods.items() for t, out in self.chopped.items() if not out or out >= span[0]]
         games = []
         for period in range(1, self.regular + 1):
             pairs = {}
@@ -194,7 +215,7 @@ class Season:
                          for p, to in adds.items()]
                 items += [{"playerId": p, "type": "DROP", "fromTeamId": team, "toTeamId": 0}
                           for p, team in drops.items() if not (trade and p in adds)]
-                weeks[w].append({"id": t["transaction_id"], "type": "TRADE_ACCEPT" if trade else "FREEAGENT", "status": "EXECUTED",
+                weeks[w].append({"id": t["transaction_id"], "type": "TRADE_ACCEPT" if trade else "CHOPPED" if t["type"] == "chopped" else "FREEAGENT", "status": "EXECUTED",
                                  "scoringPeriodId": w, "processDate": t.get("status_updated") or t.get("created") or 0, "items": items})
             first = {}  # each player's first move this week
             for m in sorted(weeks[w], key=lambda m: m["processDate"]):
@@ -224,6 +245,8 @@ class Season:
 
     def record(self, r):
         s = r.get("settings") or {}
+        if self.chopped:
+            s = {k: s.get(k) or 0 for k in ("fpts", "fpts_decimal")}
         return {"wins": s.get("wins", 0), "losses": s.get("losses", 0), "ties": s.get("ties", 0),
                 "pointsFor": s.get("fpts", 0) + s.get("fpts_decimal", 0) / 100,
                 "pointsAgainst": s.get("fpts_against", 0) + s.get("fpts_against_decimal", 0) / 100}
@@ -231,6 +254,13 @@ class Season:
     def order(self):
         """(seeds, final places). Playoff teams first, by record, then points."""
         records = {r["roster_id"]: self.record(r) for r in self.rosters}
+        if self.chopped:  # whoever lasted longest, then the better score in the week they went out
+            def lasted(t):
+                out = self.chopped[t]
+                return -(out or 99), -score(self.weeks.get(out, {}).get(t) or {}), -records[t]["pointsFor"]
+            seeds = sorted(records, key=lasted)
+            left = sum(not out for out in self.chopped.values())
+            return seeds, {t: n for n, t in enumerate(seeds, 1) if self.chopped[t] or (left == 1 and self.league["status"] == "complete")}
         def strength(t):
             return -(records[t]["wins"] + records[t]["ties"] / 2), -records[t]["pointsFor"]
         # A slot filled by an earlier game carries t1_from or t2_from, so the rest are the teams that qualified
@@ -253,7 +283,7 @@ class Season:
         moves, (seeds, place) = self.moves(picks), self.order()
         count = {r["roster_id"]: Counter() for r in self.rosters}
         for m in (m for w, ms in moves.items() if w for m in ms):
-            for i in m["items"]:
+            for i in m["items"] if m["type"] != "CHOPPED" else []:
                 if i["type"] == "ADD" and i["toTeamId"] in count:
                     count[i["toTeamId"]]["acquisitions"] += 1
                 elif i["type"] == "DROP" and i["fromTeamId"] in count:
@@ -264,11 +294,12 @@ class Season:
         slots = Counter(str(SLOTS.get(s, BENCH)) for s in self.league["roster_positions"] if s not in NOT_LINEUP)
         save("league", {
             "platform": "Sleeper", "medianGame": bool(self.league["settings"].get("league_average_match")),
+            "chopped": bool(self.chopped),
             "members": [{"id": u["user_id"], "firstName": u.get("display_name")} for u in users],
             "teams": [{"id": r["roster_id"], "name": f"Team {r['roster_id']}", "primaryOwner": r.get("owner_id"),
                        "playoffSeed": seeds.index(r["roster_id"]) + 1, "rankCalculatedFinal": place.get(r["roster_id"], 0),
                        "transactionCounter": {k: count[r["roster_id"]][k] for k in ("acquisitions", "drops", "trades")},
-                       "record": {"overall": self.record(r)}} for r in self.rosters],
+                       "choppedWeek": self.chopped.get(r["roster_id"]), "record": {"overall": self.record(r)}} for r in self.rosters],
             "status": {"latestScoringPeriod": self.done + 1, "finalScoringPeriod": self.end},
             "settings": {"rosterSettings": {"lineupSlotCounts": slots}, "scheduleSettings": {
                 "matchupPeriodCount": self.regular, "matchupPeriods": {str(p): span for p, span in self.periods.items()},

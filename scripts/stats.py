@@ -51,6 +51,8 @@ def last_place(config, season, rows):
         return typed
     if config.get("rule", "worst_record") != "worst_record":
         return None
+    if any(r["cut"] for r in rows):  # a chopped league: the first one out
+        return max((r for r in rows if r["fin"]), key=lambda r: r["fin"])["m"]
     return min(rows, key=lambda r: ((r["w"] + r["t"] / 2) / max(r["w"] + r["l"] + r["t"], 1), r["pf"]))["m"]
 
 
@@ -112,8 +114,13 @@ def main():
             span = sched["matchupPeriods"][str(g["matchupPeriodId"])]
             tier = g.get("playoffTierType", "NONE")
             kind = "regular" if g["matchupPeriodId"] <= regular else "bracket" if tier == "WINNERS_BRACKET" else "consolation"
+            if league.get("chopped") and g["home"]["pointsByScoringPeriod"]:
+                weekly[g["home"]["teamId"], span[0]] = g["home"]["totalPoints"]
+                kind_of_week[g["home"]["teamId"], span[0]] = kind
+                if g["home"].get("adjustment"):
+                    adjusted[g["home"]["teamId"]] += g["home"]["adjustment"]
             if "home" not in g or "away" not in g:
-                continue  # bye
+                continue  # bye, or a chopped league
             for side in ("home", "away"):
                 for w in span:
                     if w <= done:
@@ -138,7 +145,7 @@ def main():
         reg_weeks = [w for p in range(1, regular + 1) for w in sched["matchupPeriods"][str(p)] if w <= done]
         for w in reg_weeks:
             pts = {t: weekly[t, w] for t in name if (t, w) in weekly}  # a team can have a bye in an odd-sized league
-            if len(pts) < 2:
+            if len(pts) < 2 or league.get("chopped"):
                 continue
             wins_available += len(pts) / 2
             if league.get("medianGame"):  # a second result each week against the median, which has no luck in it
@@ -219,12 +226,19 @@ def main():
             for i, p in enumerate(ranked):  # tied players share the better place
                 place.setdefault(totals[p][0], i + 1)
             end.update({p: place[totals[p][0]] for p in ranked})
-        for pick in sorted(league.get("draftDetail", {}).get("picks", []), key=lambda p: p["overallPickNumber"]):
+        order = sorted(league.get("draftDetail", {}).get("picks", []), key=lambda p: p["overallPickNumber"])
+        # A dynasty league's yearly draft is mostly rookies. Next to the whole NFL they'd nearly all look like busts,
+        # so when a draft fills less than half the rosters, its players are ranked against each other instead.
+        rookies = 0 < len(order) < sum(len(t["roster"]["entries"]) for t in load(season, "roster01")["teams"]) / 2
+        if rookies:
+            taken = [p["playerId"] for p in order if p["playerId"] in totals]
+            end = {p: 1 + sum(totals[o][1] == totals[p][1] and totals[o][0] > totals[p][0] for o in taken) for p in taken}
+        for pick in order:
             pts, pos, player = totals.get(pick["playerId"], (0, None, None))
             if pos:
                 drafted[pos] += 1
                 picks.append({"y": season, "m": name[pick["teamId"]], "p": player, "pos": pos, "o": pick["overallPickNumber"],
-                              "r": pick["roundId"], "d": drafted[pos], "f": end[pick["playerId"]] if pts else 999, "pts": r2(pts)})
+                              "r": pick["roundId"], "d": drafted[pos], "f": end[pick["playerId"]] if pts or rookies else 999, "pts": r2(pts)})
 
         # One row per team
         champ = None
@@ -245,8 +259,8 @@ def main():
                 warnings.append(f"{season} {name[i]}: slot points do not add up to regular season points")
             if credit[i][None] or abs(sum(credit[i].values()) + adjusted[i] - sum(mine.values())) > 0.1:
                 warnings.append(f"{season} {name[i]}: lineup credit does not add up to team points")
-            rows.append({"y": season, "m": name[i], "seed": t["playoffSeed"],
-                         "fin": t.get("rankCalculatedFinal") or None, "po": t["playoffSeed"] <= in_playoffs,
+            rows.append({"y": season, "m": name[i], "seed": t["playoffSeed"], "cut": t.get("choppedWeek"),
+                         "fin": t.get("rankCalculatedFinal") or None, "po": t["playoffSeed"] <= in_playoffs and not league.get("chopped"),
                          "w": rec["wins"], "l": rec["losses"], "t": rec["ties"], "pf": r2(rec["pointsFor"]),
                          "pa": r2(rec["pointsAgainst"]), "xw": r2(expected[i]), "rg": len(reg), "rp": r2(sum(reg)),
                          "pg": len(post), "pp": r2(sum(post)), "g": len(mine), "dr": r2(credit[i]["DRAFT"]),
@@ -258,8 +272,16 @@ def main():
         final_teams = [name[final[s]["teamId"]] for s in ("home", "away")] if final else None
         decided = final and (champ or final["matchupPeriodId"] == max(map(int, sched["matchupPeriods"])))
         size = len(league["teams"])
+        chop = None
+        if league.get("chopped"):
+            out_in = {t["id"]: t["choppedWeek"] for t in league["teams"]}
+            chop = {"weeks": reg_weeks, "scores": {name[t]: [r2(weekly[t, w]) if (t, w) in weekly else None for w in reg_weeks] for t in name},
+                    "out": [{"w": w, "m": name[t], "p": r2(weekly.get((t, w), 0)),
+                             # the lowest score that stayed in, which is what it took to survive
+                             "safe": r2(min((p for (u, x), p in weekly.items() if x == w and out_in[u] != w), default=0))}
+                            for t, w in sorted(out_in.items(), key=lambda x: (x[1] or 0, weekly.get(x, 0))) if w and w <= done]}
         seasons.append({"y": season, "live": live, "through": done, "regular": max(w for p in range(1, regular + 1) for w in sched["matchupPeriods"][str(p)]), "end": status["finalScoringPeriod"],
-                        "size": size, "teams": in_playoffs, "champ": champ,
+                        "size": size, "rookies": rookies, "chop": chop, "teams": in_playoffs, "champ": champ,
                         "toilet": None if live else last_place(config.get("last_place", {}), season, rows[-size:]),
                         "final": final_teams if decided else None})
 
@@ -267,7 +289,8 @@ def main():
     no_qb = [a for a in adds if (a[1], a[3]) not in quarterbacks]
     def pickups(found, n):
         return [{"y": y, "m": m, "p": p, "pts": r2(pts), "n": w} for pts, y, m, p, w in found[:n]]
-    steals = [p for p in picks if p["f"] <= tiers[p["y"]][p["pos"]] and p["f"] < p["d"]]
+    rookie_years = {s["y"] for s in seasons if s["rookies"]}
+    steals = [p for p in picks if p["f"] < p["d"] and p["pts"] > 0 and (p["y"] in rookie_years or p["f"] <= tiers[p["y"]][p["pos"]])]
     busts = [p for p in picks if p["r"] <= 5 and p["f"] > p["d"]]
     done_years = {s["y"] for s in seasons if not s["live"]}
     order = sorted({r["m"] for r in rows}, key=str.lower)

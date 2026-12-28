@@ -22,13 +22,15 @@ LEAGUES = {"standard": ["--first", "2023"], "superflex": ["--first", "2024", "--
            "defense, six in the playoffs": ["--first", "2024", "--teams", "12", "--shape", "defense", "--playoffs", "6"],
            "nine teams": ["--first", "2025", "--teams", "9"], "first season": ["--first", "2026", "--through", "5"],
            "playoffs just set": ["--first", "2025", "--through", "14"], "finished": ["--first", "2024", "--through", "99"],
-           "plays the median": ["--first", "2025"], "keepers": ["--first", "2024"]}
+           "plays the median": ["--first", "2025"], "keepers": ["--first", "2024"],
+           "dynasty": ["--first", "2024"],
+           "chopped": ["--first", "2024", "--teams", "16", "--chopped", "--through", "9"], "chopped, finished": ["--first", "2025", "--chopped", "--through", "99"]}
 SLOT = {n: s for s, n in sleeper.SLOTS.items()}
 POSITION = {n: p for p, n in sleeper.POSITIONS.items()}
 STAT = {str(n): s for s, n in sleeper.STATS.items()}
 
 
-def pretend(raw, plays_median, keepers):
+def pretend(raw, plays_median, keepers, dynasty):
     """{path: answer} for a demo league, written the way Sleeper writes it"""
     web, people, before = {}, {}, None
     for folder in sorted(raw.iterdir()):
@@ -50,6 +52,8 @@ def pretend(raw, plays_median, keepers):
                   "roster_positions": [SLOT[int(s)] for s in order] + ["BN"] * slots["20"], "scoring_settings": {"made_up": 1, "pass_yd": 0},
                   "settings": {"playoff_week_start": regular + 1, "playoff_teams": sched["playoffTeamCount"], "playoff_round_type": 0,
                                "last_scored_leg": done, "league_average_match": int(plays_median)}}
+        if info["chopped"]:  # no playoffs in the settings, and no brackets
+            league["settings"] = {"type": 3, "last_scored_leg": done}
         web[f"/league/{lid}"] = league
         if before:
             for m in info["members"][:3]:
@@ -58,13 +62,13 @@ def pretend(raw, plays_median, keepers):
         web[f"/league/{lid}/users"] = [{"user_id": m["id"], "display_name": m["firstName"]} for m in info["members"]]
         web[f"/league/{lid}/rosters"] = [{"roster_id": t["id"], "owner_id": t["primaryOwner"], "settings": {
             "wins": r["wins"], "losses": r["losses"], "ties": r["ties"], "fpts": int(r["pointsFor"]), "fpts_decimal": round(r["pointsFor"] % 1 * 100),
-            "fpts_against": int(r["pointsAgainst"]), "fpts_against_decimal": round(r["pointsAgainst"] % 1 * 100)}}
+            "eliminated": t["choppedWeek"], "fpts_against": int(r["pointsAgainst"]), "fpts_against_decimal": round(r["pointsAgainst"] % 1 * 100)}}
             for t in info["teams"] for r in [records[t["id"]]]]
         # Week 1 picks made by a keeper league aren't in its draft
         picks = info["draftDetail"]["picks"]
         web[f"/league/{lid}/drafts"] = [{"draft_id": f"D{year}", "start_time": 1}]
         web[f"/draft/D{year}/picks"] = [{"pick_no": p["overallPickNumber"], "round": p["roundId"], "roster_id": p["teamId"], "player_id": str(p["playerId"])}
-                                        for p in picks if not (keepers and p["roundId"] <= 2)]
+                                        for p in picks if not (keepers and p["roundId"] <= 2) and not (dynasty and int(year) > 2024 and p["roundId"] > 4)]
         for name, wanted in (("winners_bracket", ("WINNERS_BRACKET",)), ("losers_bracket", ("LOSERS_CONSOLATION_LADDER",))):
             games = [g for g in info["schedule"] if g["matchupPeriodId"] > regular and "away" in g and g["playoffTierType"] in wanted]
             web[f"/league/{lid}/{name}"] = [{"r": g["matchupPeriodId"] - regular, "m": i, "t1": g["home"]["teamId"], "t2": g["away"]["teamId"],
@@ -80,6 +84,8 @@ def pretend(raw, plays_median, keepers):
             matchup, line = {}, web.setdefault(f"/stats/nfl/regular/{year}/{w}", {})
             for n, g in enumerate(g for g in info["schedule"] if g["matchupPeriodId"] == w and "away" in g):
                 matchup[g["home"]["teamId"]] = matchup[g["away"]["teamId"]] = n + 1
+            if info["chopped"]:  # every team is matched with itself
+                matchup = {t["id"]: t["id"] for t in info["teams"]}
             rows = []
             for t in load(f"roster{w:02}")["teams"]:
                 left, starters, points = list(t["roster"]["entries"]), [], {}
@@ -95,7 +101,7 @@ def pretend(raw, plays_median, keepers):
                 rows.append({"roster_id": t["id"], "matchup_id": matchup.get(t["id"]), "points": round(sum(points.get(p, 0) for p in starters), 2),
                              "custom_points": None, "starters": starters, "players": list(points), "players_points": points})
             web[f"/league/{lid}/matchups/{w}"] = rows
-            web[f"/league/{lid}/transactions/{w}"] = [{"transaction_id": m["id"], "type": "trade" if m["type"] == "TRADE_ACCEPT" else "waiver", "status": "complete",
+            web[f"/league/{lid}/transactions/{w}"] = [{"transaction_id": m["id"], "type": {"TRADE_ACCEPT": "trade", "CHOPPED": "chopped"}.get(m["type"], "waiver"), "status": "complete",
                 "status_updated": m["processDate"], "adds": {str(i["playerId"]): i["toTeamId"] for i in m["items"] if i["type"] != "DROP"} or None,
                 "drops": {str(i["playerId"]): i["fromTeamId"] for i in m["items"] if i["type"] != "ADD"} or None}
                 for m in load(f"moves{w:02}")["transactions"]] + [{"transaction_id": f"no{w}", "type": "waiver", "status": "failed", "adds": {"1": 1}}]
@@ -126,6 +132,7 @@ def compare(a, b, keepers, plays_median):
             if g["a"] > g["b"]:
                 g.update(a=g["b"], b=g["a"], pa=g["pb"], pb=g["pa"])
         for s in x["seasons"]:
+            s["rookies"] = None
             s["final"] = s["final"] and sorted(s["final"])
             if plays_median:
                 s["toilet"] = None
@@ -133,15 +140,15 @@ def compare(a, b, keepers, plays_median):
         if a[k] != b[k]:
             pairs = list(zip(a[k], b[k])) if isinstance(a[k], list) else [(a[k], b[k])]
             out.append(f"{k} differs ({len(a[k])} and {len(b[k])}): " + str(next((p for p in pairs if p[0] != p[1]), ""))[:900])
-    if not keepers and [(p["y"], p["m"], p["p"]) for p in a["pickups"]] != [(p["y"], p["m"], p["p"]) for p in b["pickups"]]:
-        out.append("pickups differ")
+    if not keepers and [(p["y"], p["m"], p["p"]) for p in a["pickups"]] != [(p["y"], p["m"], p["p"].removesuffix(" D/ST")) for p in b["pickups"]]:
+        out.append("pickups differ: " + str([p for p in zip(a["pickups"], b["pickups"]) if p[0] != p[1]])[:900])
     return out
 
 
 def main():
     failed = 0
     for name, options in LEAGUES.items():
-        keepers, plays_median, results = name == "keepers", name == "plays the median", []
+        keepers, plays_median, results = name in ("keepers", "dynasty"), name == "plays the median", []
         with tempfile.TemporaryDirectory() as tmp:
             try:
                 for kind in ("demo", "sleeper"):
@@ -152,7 +159,7 @@ def main():
                     if kind == "demo":
                         script("demo.py", env, *options)
                     else:
-                        web = pretend(Path(tmp) / "demo" / "raw", plays_median, keepers)
+                        web = pretend(Path(tmp) / "demo" / "raw", plays_median, name == "keepers", name == "dynasty")
                         # Start from the oldest season, so both directions of the search are used
                         oldest = min(k for k in web if k.startswith("/league/") and k.count("/") == 2)
                         sleeper.download(oldest.split("/")[-1], here / "raw", get=web.get)
@@ -160,6 +167,10 @@ def main():
                     script("stats.py", env)
                     results.append(json.loads((here / "stats.json").read_text()))
                 problems = compare(*results, keepers, plays_median)
+                if name == "dynasty":
+                    late = [p for p in results[1]["busts"] + results[1]["now"]["busts"] if p["y"] > 2024]
+                    if not late or any(p["f"] > 40 for p in late):  # ranked among the 40 drafted, not the whole NFL
+                        problems.append(f"rookie drafts are ranked wrong: {late}")
             except AssertionError as e:
                 problems = [str(e)]
         failed += bool(problems)

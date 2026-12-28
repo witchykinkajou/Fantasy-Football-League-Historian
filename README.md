@@ -38,9 +38,9 @@ uv run scripts/build.py     # put the site together in dist/
 
 Everything you can change is explained in `league/league.example.toml`.
 
-**On Sleeper:** redraft, keeper and dynasty leagues work, including ones that also play the weekly median. Elimination
-(guillotine) leagues don't yet. Names start out as Sleeper usernames. Sleeper sometimes rescores old games without
-updating its standings, so `check.py` may note small differences. Sleeper's data is free for non-commercial use only.
+**On Sleeper:** redraft, keeper, dynasty and chopped (guillotine) leagues work, including ones that also play the weekly
+median. In a dynasty league, rookie drafts are judged against the other players drafted. Names
+start out as Sleeper usernames. Sleeper sometimes rescores old games without updating its standings, so `check.py` may note small differences. Sleeper's data is free for non-commercial use only.
 
 ## Put it online
 
