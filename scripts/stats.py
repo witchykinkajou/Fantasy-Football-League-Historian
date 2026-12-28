@@ -13,7 +13,7 @@ from collections import Counter, defaultdict
 from statistics import median
 
 from espn import NOT_STARTING, RAW, load, merge_log, saved_seasons, week_points, weeks, who_had_whom
-from house import extras, house_rules
+from house import add_house_rules, house_rules
 from league import Problem, account, folder, name_teams, owner_of, settings
 
 POSITION = {1: "QB", 2: "RB", 3: "WR", 4: "TE"}
@@ -137,7 +137,11 @@ def main():
         name = names[season]
 
         # Games
-        weekly, kind_of_week, final, adjusted = {}, {}, None, Counter()
+        extra, left_out = add_house_rules(season, league, done, rules)
+        if left_out:
+            print(f"Note: {season} house rule points for {', '.join(x['player'] for x in left_out)} would turn around a playoff "
+                  "game that was already played, so they don't count")
+        weekly, kind_of_week, final, adjusted, adjusted_regular = {}, {}, None, Counter(), Counter()
         for g in league["schedule"]:
             span = sched["matchupPeriods"][str(g["matchupPeriodId"])]
             tier = g.get("playoffTierType", "NONE")
@@ -147,6 +151,7 @@ def main():
                 kind_of_week[g["home"]["teamId"], span[0]] = kind
                 if g["home"].get("adjustment"):
                     adjusted[g["home"]["teamId"]] += g["home"]["adjustment"]
+                    adjusted_regular[g["home"]["teamId"]] += g["home"]["adjustment"]
             if "home" not in g or "away" not in g:
                 continue  # bye, or a chopped league
             for side in ("home", "away"):
@@ -156,6 +161,8 @@ def main():
                         if w == span[0] and g[side].get("adjustment"):  # commissioner's scoring change
                             pts += g[side]["adjustment"]
                             adjusted[g[side]["teamId"]] += g[side]["adjustment"]
+                            if kind == "regular":
+                                adjusted_regular[g[side]["teamId"]] += g[side]["adjustment"]
                             print(f"Note: {season} week {w}, {name[g[side]['teamId']]} adjusted by {g[side]['adjustment']}")
                         weekly[g[side]["teamId"], w] = pts
                         kind_of_week[g[side]["teamId"], w] = kind
@@ -166,12 +173,13 @@ def main():
             h, a = g["home"], g["away"]
             games.append({"y": season, "w": span[0], "k": kind, "a": name[h["teamId"]], "b": name[a["teamId"]],
                           "pa": r2(h["totalPoints"]), "pb": r2(a["totalPoints"]),
-                          "win": {"HOME": name[h["teamId"]], "AWAY": name[a["teamId"]], "TIE": None}[g["winner"]]})
+                          "win": {"HOME": name[h["teamId"]], "AWAY": name[a["teamId"]], "TIE": None}[g["winner"]],
+                          **({"changed": True} if g.get("changed") else {})})
 
-        extra = extras(season, league, done, rules)
-        for x in extra:
-            weekly[x["team"], x["week"]] += x["points"]
+        for x in extra:  # already in the scores, but not in any lineup
             adjusted[x["team"]] += x["points"]
+            if kind_of_week[x["team"], x["week"]] == "regular":
+                adjusted_regular[x["team"]] += x["points"]
 
         # Luck, regular season only
         expected, wins_available = Counter(), 0
@@ -288,7 +296,7 @@ def main():
             post = [p for w, p in mine.items() if kind_of_week[i, w] != "regular"]
             for k in ("DRAFT", "ADD", "TRADE", None):
                 credit[i][k] += 0
-            if abs(sum(slot_pts[i].values()) + adjusted[i] - sum(reg)) > 0.1:
+            if abs(sum(slot_pts[i].values()) + adjusted_regular[i] - sum(reg)) > 0.1:
                 warnings.append(f"{season} {name[i]}: slot points do not add up to regular season points")
             if credit[i][None] or abs(sum(credit[i].values()) + adjusted[i] - sum(mine.values())) > 0.1:
                 warnings.append(f"{season} {name[i]}: lineup credit does not add up to team points")
@@ -310,14 +318,16 @@ def main():
             for n, r in enumerate(sorted(rows[-size:], key=lambda r: (-(r["cut"] or 99), r["seed"] if r["cut"] else -r["pf"])), 1):
                 r["seed"] = n  # house rules can change who leads
             out_in = {t["id"]: t["choppedWeek"] for t in league["teams"]}
-            chop = {"weeks": reg_weeks, "extra": [{"w": x["week"], "m": name[x["team"]], "p": x["player"], "pts": x["points"], "rule": x["rule"]} for x in extra],
+            chop = {"weeks": reg_weeks,
                     "scores": {name[t]: [r2(weekly[t, w]) if (t, w) in weekly else None for w in reg_weeks] for t in name},
                     "out": [{"w": w, "m": name[t], "p": r2(weekly.get((t, w), 0)),
                              # the lowest score that stayed in, which is what it took to survive
                              "safe": r2(min((p for (u, x), p in weekly.items() if x == w and out_in[u] != w), default=0))}
                             for t, w in sorted(out_in.items(), key=lambda x: (x[1] or 0, weekly.get(x, 0))) if w and w <= done]}
         seasons.append({"y": season, "live": live, "through": done, "regular": max(w for p in range(1, regular + 1) for w in sched["matchupPeriods"][str(p)]), "end": status["finalScoringPeriod"],
-                        "size": size, "rookies": rookies, "chop": chop, "teams": in_playoffs, "champ": champ,
+                        "size": size, "rookies": rookies, "chop": chop,
+                        # w is the game's first week, the way games are listed
+                        "extra": [{"w": x["game"], "m": name[x["team"]], "p": x["player"], "pts": x["points"], "rule": x["rule"]} for x in extra], "teams": in_playoffs, "champ": champ,
                         "toilet": None if live else last_place(config.get("last_place", {}), season, rows[-size:]),
                         "final": final_teams if decided else None})
 

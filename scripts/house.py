@@ -1,8 +1,12 @@
 """House rules: extra points a league gives by hand, because its platform can't score them.
 
-They work in chopped leagues. In a league with matchups the platform keeps the wins and losses,
-so an extra has to be entered there, and the site picks it up from the score.
+The points go on top of the platform's scores, and results and records follow. Two things stay as the platform has them:
+a score the commissioner already changed, so nothing counts twice, and an earlier playoff game the points would turn
+around, because the team that moved on is the one that played the next round.
 """
+from collections import Counter
+from statistics import median
+
 from espn import NOT_STARTING, load
 from league import Problem
 
@@ -22,24 +26,29 @@ def house_rules(config):
     return rules
 
 
+def sides(g):
+    """The teams playing. A week off isn't a game, except in a chopped league, where nobody has an opponent."""
+    return [g[s] for s in ("home", "away") if s in g]
+
+
 def extras(season, league, done, rules):
     """[{week, team, player, points, rule}] for every starter who earned one"""
     rules = [r for r in rules if r.get("from", 0) <= season <= r.get("through", 9999)]
-    if not rules or not league.get("chopped"):
+    if not rules:
         return []
-    # A score the commissioner already changed by hand is left alone, so nothing counts twice
-    counted = {(g["home"]["teamId"], int(w)) for g in league["schedule"] if not g["home"].get("adjustment")
-               for w in g["home"]["pointsByScoringPeriod"]}
+    periods = league["settings"]["scheduleSettings"]["matchupPeriods"]
+    counted = {(side["teamId"], w) for g in league["schedule"] if len(sides(g)) == 2 or league.get("chopped")
+               for side in sides(g) if not side.get("adjustment") for w in periods[str(g["matchupPeriodId"])]}
     out = []
     for week in range(1, done + 1):
         for team in load(season, f"roster{week:02}")["teams"]:
             if (team["id"], week) not in counted:
                 continue
-            for e in team["roster"]["entries"]:
+            for e in (team.get("roster") or {}).get("entries", []):
                 player = e["playerPoolEntry"]["player"]
                 if e["lineupSlotId"] in NOT_STARTING:
                     continue
-                line = next((s.get("stats", {}) for s in player["stats"] if (s["seasonId"], s["scoringPeriodId"], s["statSourceId"], s["statSplitTypeId"])
+                line = next((s.get("stats", {}) for s in player.get("stats", []) if (s["seasonId"], s["scoringPeriodId"], s["statSourceId"], s["statSplitTypeId"])
                              == (season, week, 0, 1)), {})
                 for r in rules:
                     times = line.get(str(STATS[r["stat"]]), 0) if player["defaultPositionId"] == POSITIONS[r["position"]] else 0
@@ -47,3 +56,98 @@ def extras(season, league, done, rules):
                         out.append({"week": week, "team": team["id"], "player": player["fullName"], "points": round(times * r["points"], 2),
                                     "rule": r.get("called") or f"{r['position']} {r['stat'].replace('_', ' ')}"})
     return out
+
+
+def leader(g):
+    gap = round(g["home"]["totalPoints"] - g["away"]["totalPoints"], 2)
+    return "HOME" if gap > 0 else "AWAY" if gap < 0 else "TIE"
+
+
+def median_results(games):
+    """{team: wins, losses or ties} against the week's middle score"""
+    scores = {side["teamId"]: side["totalPoints"] for g in games for side in sides(g)}
+    middle = median(scores.values())
+    return {t: "wins" if p > middle else "losses" if p < middle else "ties" for t, p in scores.items()}
+
+
+def add_house_rules(season, league, done, rules):
+    """Work the extras into a loaded league: its scores, results, records and final places.
+
+    Returns the extras that count and the ones left out. A game with a new result gets "changed"."""
+    found, skipped = extras(season, league, done, rules), []
+    if not found:
+        return [], []
+    sched, teams = league["settings"]["scheduleSettings"], {t["id"]: t for t in league["teams"]}
+    regular, used = sched["matchupPeriodCount"], []
+    rounds = [g["matchupPeriodId"] for g in league["schedule"] if g.get("playoffTierType") == "WINNERS_BRACKET"]
+    live = league["status"]["latestScoringPeriod"] <= league["status"]["finalScoringPeriod"]
+    last_round = max(map(int, sched["matchupPeriods"])) if live or not rounds else max(rounds)
+
+    def record(team, key, by):
+        overall = teams[team]["record"]["overall"]
+        overall[key] = round(overall[key] + by, 2)
+
+    by_period = {}
+    for g in league["schedule"]:
+        if len(sides(g)) == 2 or league.get("chopped"):
+            by_period.setdefault(g["matchupPeriodId"], []).append(g)
+    for period, games in by_period.items():
+        span = sched["matchupPeriods"][str(period)]
+        plays_median = league.get("medianGame") and period <= regular and max(span) <= done
+        before = median_results(games) if plays_median else {}
+        for g in games:
+            mine = [x for x in found if x["week"] in span and x["team"] in {side["teamId"] for side in sides(g)}]
+            if not mine:
+                continue
+            decided = g.get("winner") in ("HOME", "AWAY", "TIE") and "away" in g
+            old, scored, plus = g.get("winner"), leader(g) if decided else None, Counter()
+            for x in mine:
+                plus[x["team"]] += x["points"]
+            for side in sides(g):
+                side["totalPoints"] = round(side["totalPoints"] + plus[side["teamId"]], 2)
+            # A result that already went against the score was somebody's decision, so it stands
+            new = leader(g) if decided and scored in (old, "TIE") else old
+            if decided and period > regular and new != old and (period < last_round or new == "TIE"):
+                for side in sides(g):
+                    side["totalPoints"] = round(side["totalPoints"] - plus[side["teamId"]], 2)
+                skipped += mine
+                continue
+            used += [{**x, "game": span[0]} for x in mine]
+            for x in mine:
+                side = next(side for side in sides(g) if side["teamId"] == x["team"])
+                by_week = side["pointsByScoringPeriod"]
+                by_week[str(x["week"])] = round(by_week.get(str(x["week"]), 0) + x["points"], 2)
+            if not decided:
+                continue
+            h, a = g["home"]["teamId"], g["away"]["teamId"]
+            if period <= regular:
+                for me, them in ((h, a), (a, h)):
+                    record(me, "pointsFor", plus[me])
+                    record(me, "pointsAgainst", plus[them])
+            if new != old:
+                g["winner"], g["changed"] = new, True
+                if period <= regular:
+                    results = {"HOME": ("wins", "losses"), "AWAY": ("losses", "wins"), "TIE": ("ties", "ties")}
+                    for result, by in ((old, -1), (new, 1)):
+                        record(h, results[result][0], by)
+                        record(a, results[result][1], by)
+                else:  # the last game of the season, so the two trade places
+                    won, lost = (h, a) if new == "HOME" else (a, h)
+                    places = [teams[t].get("rankCalculatedFinal") for t in (won, lost)]
+                    if all(places) and places[0] == places[1] + 1:
+                        teams[won]["rankCalculatedFinal"], teams[lost]["rankCalculatedFinal"] = places[1], places[0]
+        if plays_median:
+            for t, result in median_results(games).items():
+                record(t, before[t], -1)
+                record(t, result, 1)
+
+    # The platform doesn't know about these points, so until the playoffs are set, work out the order again.
+    # A league with divisions keeps the platform's order, since division winners go first.
+    if used and not league.get("chopped") and live and done < max(sched["matchupPeriods"][str(regular)]) \
+            and len({t.get("divisionId") for t in teams.values()}) == 1:
+        def standing(t):
+            r = t["record"]["overall"]
+            return -(r["wins"] + r["ties"] / 2) / max(r["wins"] + r["losses"] + r["ties"], 1), -r["pointsFor"], t["playoffSeed"]
+        for n, t in enumerate(sorted(teams.values(), key=standing), 1):
+            t["playoffSeed"] = n
+    return sorted(used, key=lambda x: (x["week"], x["team"], x["player"], x["rule"])), skipped

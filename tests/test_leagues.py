@@ -26,6 +26,8 @@ LEAGUES = {
     "four teams": ["--teams", "4", "--first", "2023"],
     "nine teams, weekly byes": ["--teams", "9", "--first", "2023"],
     "twenty teams, six in the playoffs": ["--teams", "20", "--first", "2024", "--playoffs", "6"],
+    "matchups, with house rules": ["--first", "2024"],
+    "nine teams, house rules, finished": ["--teams", "9", "--first", "2024", "--through", "99"],
     "superflex": ["--teams", "12", "--shape", "superflex", "--first", "2023"],
     "every page hidden, everything else set": ["--first", "2024"],
     "chopped, nine weeks in": ["--first", "2024", "--teams", "16", "--chopped", "--through", "9"],
@@ -119,7 +121,7 @@ def try_extras(page, tab, width):
             return Object.values(c.scores).flat().filter(p => p !== null).length }""")
         if page.locator("section.on .chopped rect").count() != tiles:
             problems.append(f"{tab} doesn't have one tile per score")
-        if page.evaluate("window.STATS.seasons.at(-1).chop?.extra.length") and tab == "#season" and "’s Bonus <b>" not in page.inner_text("section.on .tell"):
+        if page.evaluate("window.STATS.seasons.at(-1).extra.length") and tab == "#season" and "’s Bonus <b>" not in page.inner_text("section.on .tell"):
             problems.append("a score with house rule points doesn't say so")
         page.mouse.move(0, 0)  # resting on a tile would pick it
         before = page.inner_text("section.on .tell")
@@ -128,6 +130,14 @@ def try_extras(page, tab, width):
             problems.append(f"{tab} doesn't answer the arrow keys")
     if page.evaluate("window.STATS.games.length === 0") and "0-0" in page.inner_text("main"):
         problems.append(f"{tab} at {width} wide shows a 0-0 record in a league without games")
+    if tab.startswith("#years/"):
+        extra, turned = page.evaluate("""() => { const y = +location.hash.split("/")[1];
+            return [window.STATS.seasons.find(s => s.y === y).extra.length, window.STATS.games.filter(g => g.y === y && g.changed).length] }""")
+        text = page.inner_text("section.on")
+        if bool(extra) != ("House rule points" in text) or (extra and f"All {extra}" not in text):
+            problems.append(f"{tab} doesn't list its {extra} house rule extras")
+        if bool(turned) != ("These points changed" in text) or (turned > 1 and f"changed {turned} results" not in text):
+            problems.append(f"{tab} doesn't say {turned} results changed")
     if tab == "#swap":
         # With their own schedule, everyone keeps the record their head-to-head games gave them
         wrong = page.evaluate("""() => { const y = +document.querySelector("#sy").value, won = {};

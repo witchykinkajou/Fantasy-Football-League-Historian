@@ -6,6 +6,7 @@
 uv run tests/test_sleeper.py
 Each league goes to stats.json twice: straight from the demo, and as Sleeper answers read by sleeper.py.
 """
+import copy
 import json
 import os
 import subprocess
@@ -16,6 +17,7 @@ from statistics import median
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
+import house  # noqa: E402
 import sleeper  # noqa: E402
 
 LEAGUES = {"standard": ["--first", "2023"], "superflex": ["--first", "2024", "--teams", "12", "--shape", "superflex"],
@@ -25,7 +27,7 @@ LEAGUES = {"standard": ["--first", "2023"], "superflex": ["--first", "2024", "--
            "plays the median": ["--first", "2025"], "keepers": ["--first", "2024"],
            "dynasty": ["--first", "2024"],
            "chopped": ["--first", "2024", "--teams", "16", "--chopped", "--through", "9"], "chopped, finished": ["--first", "2025", "--chopped", "--through", "99"]}
-# Only the chopped leagues use it
+# Every league gets it
 HOUSE = '[[house_rules]]\nposition = "QB"\nstat = "pass_touchdown"\npoints = 10\ncalled = "Bonus"\n'
 SLOT = {n: s for s, n in sleeper.SLOTS.items()}
 POSITION = {n: p for p, n in sleeper.POSITIONS.items()}
@@ -188,13 +190,106 @@ def house_rule_problems(season, raw, rows):
             got = chop["scores"][m][chop["weeks"].index(w)]
             if abs(got - pts - should.get((m, w), 0)) > 0.01:
                 return [f"house rule: {m} in week {w} of {season['y']} has {got}, not {pts} plus {should.get((m, w), 0)}"]
-    if not chop["extra"] or any(abs(r["pf"] - total[r["m"]]) > 0.02 for r in rows if r["y"] == season["y"]):
+    if not season["extra"] or any(abs(r["pf"] - total[r["m"]]) > 0.02 for r in rows if r["y"] == season["y"]):
         return ["house rule: season points are wrong"]
     return []
 
 
+def matchup_problems(season, raw, stats, plays_median):
+    """The same for a league with games, worked out again from the raw scores: every result, record and title."""
+    league, y, out = json.loads((raw / "league.json").read_text()), season["y"], []
+    names = {m["id"]: m["firstName"] for m in league["members"]}
+    team = {t["id"]: names[t["primaryOwner"]] for t in league["teams"]}
+    bonus = {}
+    for w in range(1, season["through"] + 1):
+        for t in json.loads((raw / f"roster{w:02}.json").read_text())["teams"]:
+            for e in t["roster"]["entries"]:
+                player = e["playerPoolEntry"]["player"]
+                if player["defaultPositionId"] == 1 and e["lineupSlotId"] != 20:
+                    bonus[team[t["id"]], w] = bonus.get((team[t["id"]], w), 0) + 10 * player["stats"][0]["stats"].get("4", 0)
+    games = {(g["w"], frozenset((g["a"], g["b"]))): g for g in stats["games"] if g["y"] == y}
+    record, scores = {m: [0, 0, 0, 0, 0] for m in team.values()}, {}
+    for g in league["schedule"]:
+        w = g["matchupPeriodId"]
+        if "away" not in g or w > season["through"]:
+            continue
+        a, b = team[g["home"]["teamId"]], team[g["away"]["teamId"]]
+        plain = g["home"]["totalPoints"], g["away"]["totalPoints"]
+        full = plain[0] + bonus.get((a, w), 0), plain[1] + bonus.get((b, w), 0)
+        def winner(p):
+            return a if p[0] - p[1] > 0.005 else b if p[1] - p[0] > 0.005 else None
+        # Once a playoff game has sent someone on, the extra points can't undo it
+        stands = w > season["regular"] and w < league["status"]["finalScoringPeriod"] and winner(full) != winner(plain)
+        should, got = plain if stands else full, games.pop((w, frozenset((a, b))))
+        shown = (got["pa"], got["pb"]) if got["a"] == a else (got["pb"], got["pa"])
+        if got["win"] != winner(should) or max(abs(p - q) for p, q in zip(shown, should)) > 0.011:
+            out.append(f"house rule: week {w} of {y} should be {a} {should[0]:.2f}, {b} {should[1]:.2f}, not {got}")
+        if bool(got.get("changed")) != (winner(should) != winner(plain)):
+            out.append(f"house rule: week {w} of {y} is marked wrong: {got}")
+        if w <= season["regular"]:
+            for m, p, q in ((a, *should), (b, *should[::-1])):
+                record[m][0 if winner(should) == m else 2 if winner(should) is None else 1] += 1
+                record[m][3] += p
+                record[m][4] += q
+                scores.setdefault(w, {})[m] = p
+        elif w == league["status"]["finalScoringPeriod"] and g["playoffTierType"] == "WINNERS_BRACKET" and season["champ"] != winner(should):
+            out.append(f"house rule: {winner(should)} won the {y} final, not {season['champ']}")
+    if plays_median:
+        for week in scores.values():
+            for m, p in week.items():
+                record[m][0 if p > median(week.values()) else 1 if p < median(week.values()) else 2] += 1
+    for r in stats["rows"]:
+        if r["y"] == y:
+            if [r["w"], r["l"], r["t"]] != record[r["m"]][:3] or abs(r["pf"] - record[r["m"]][3]) > 0.1 or abs(r["pa"] - record[r["m"]][4]) > 0.1:
+                out.append(f"house rule: {r['m']} in {y} should be {record[r['m']]}, not {r}")
+            if season["champ"] and (r["fin"] == 1) != (r["m"] == season["champ"]):
+                out.append(f"house rule: {r['m']} finished {r['fin']} in {y}, but {season['champ']} won it")
+    if season["live"] and season["through"] < season["regular"]:
+        order = [r["m"] for r in sorted((r for r in stats["rows"] if r["y"] == y), key=lambda r: r["seed"])]
+        if order != sorted(order, key=lambda m: (-(record[m][0] + record[m][2] / 2), -round(record[m][3], 2))):
+            out.append(f"house rule: the {y} standings are out of order: {order}")
+    return out[:5] + ([f"house rule: {len(games)} games of {y} came from nowhere"] if games else [])
+
+
+def special_cases():
+    """The turns a made-up season rarely takes: one bonus of 100 for team 2, in games it lost."""
+    def playoffs(period, tier="WINNERS_BRACKET", **more):
+        side = lambda t, p: {"teamId": t, "totalPoints": p, "pointsByScoringPeriod": {str(period): p}}
+        game = {"matchupPeriodId": period, "home": side(1, 100), "away": side(2, 90), "winner": "HOME", "playoffTierType": tier}
+        game["away"] |= more
+        return {"status": {"latestScoringPeriod": 4, "finalScoringPeriod": 3}, "schedule": [game, {**copy.deepcopy(game), "matchupPeriodId": 3, "home": side(3, 1), "away": side(4, 0)}],
+                "settings": {"scheduleSettings": {"matchupPeriodCount": 1, "matchupPeriods": {"1": [1], "2": [2], "3": [3]}}},
+                "teams": [{"id": t, "playoffSeed": t, "rankCalculatedFinal": t, "record": {"overall": {
+                    "wins": int(t == 1), "losses": int(t == 2), "ties": 0, "pointsFor": 100, "pointsAgainst": 100}}} for t in (1, 2, 3, 4)]}
+    player = {"fullName": "A", "defaultPositionId": 1}
+    def roster(week):
+        line = [{"seasonId": 2025, "scoringPeriodId": week, "statSourceId": 0, "statSplitTypeId": 1, "stats": {"108": 1}}]
+        return {"teams": [{"id": 2, "roster": {"entries": [{"lineupSlotId": 0, "playerPoolEntry": {"player": {**player, "stats": line}}}]}}]}
+    real, house.load = house.load, lambda season, name: roster(int(name[-2:]))
+    out, rules = [], [{"position": "QB", "stat": "tackle", "points": 100}]
+    try:
+        for what, league, wins, points, places in (
+                ("a regular season loss turns into a win", playoffs(1, "NONE"), "AWAY", 190, [1, 2]),
+                ("an earlier playoff round stands", playoffs(2), "HOME", 90, [1, 2]),
+                ("the final changes hands", playoffs(3), "AWAY", 190, [2, 1]),
+                ("a score changed by hand is left alone", playoffs(1, "NONE", adjustment=5), "HOME", 90, [1, 2])):
+            house.add_house_rules(2025, league, 3, rules)
+            game = league["schedule"][0]
+            got = game["winner"], game["away"]["totalPoints"], [t["rankCalculatedFinal"] for t in league["teams"][:2]]
+            if got != (wins, points, places) or game["away"]["pointsByScoringPeriod"][str(game["matchupPeriodId"])] != points:
+                out.append(f"{what}: got {got}")
+            if [t["record"]["overall"]["wins"] for t in league["teams"][:2]] != ([0, 1] if what.startswith("a regular") else [1, 0]):
+                out.append(f"{what}: the record is wrong")
+    finally:
+        house.load = real
+    print(f"{'FAIL' if out else 'ok  '} house rules in special cases")
+    for p in out:
+        print("     " + p)
+    return bool(out)
+
+
 def main():
-    failed = 0
+    failed = special_cases()
     for name, options in LEAGUES.items():
         keepers, plays_median, results = name in ("keepers", "dynasty"), name == "plays the median", []
         with tempfile.TemporaryDirectory() as tmp:
@@ -214,14 +309,15 @@ def main():
                     script("check.py", env)
                     script("stats.py", env)
                     results.append(json.loads((here / "stats.json").read_text()))
+                whole = copy.deepcopy(results[1])  # comparing drops what can't match
                 problems = compare(*results, keepers, plays_median) + pictures(Path(tmp) / "sleeper", results[1]["managers"], env)
                 if name == "dynasty":
                     late = [p for p in results[1]["busts"] + results[1]["now"]["busts"] if p["y"] > 2024]
                     if not late or any(p["f"] > 40 for p in late):  # ranked among the 40 drafted, not the whole NFL
                         problems.append(f"rookie drafts are ranked wrong: {late}")
                 for s in results[1]["seasons"]:
-                    if s["chop"]:
-                        problems += house_rule_problems(s, Path(tmp) / "demo" / "raw" / str(s["y"]), results[1]["rows"])
+                    folder = Path(tmp) / "demo" / "raw" / str(s["y"])
+                    problems += house_rule_problems(s, folder, whole["rows"]) if s["chop"] else matchup_problems(s, folder, whole, plays_median)
             except AssertionError as e:
                 problems = [str(e)]
         failed += bool(problems)
