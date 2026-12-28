@@ -15,5 +15,23 @@ jobs:
       - uses: astral-sh/setup-uv@v6
       - run: uv run --with playwright==1.56.0 playwright install --with-deps chromium
       - run: uv run tests/test_setup.py
+      - run: uv run tests/test_latest.py
       - run: uv run tests/test_sleeper.py
       - run: uv run tests/test_leagues.py
+  release:
+    # Copies update themselves from the release branch, so it only moves once everything above has passed
+    needs: leagues
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    concurrency: release
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Send this version to every copy
+        run: |
+          git fetch -q origin release || true
+          if git merge-base --is-ancestor HEAD origin/release 2>/dev/null; then echo "A newer version is already out."
+          else git push origin HEAD:refs/heads/release; fi

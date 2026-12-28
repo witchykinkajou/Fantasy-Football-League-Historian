@@ -35,6 +35,9 @@ The site asks search engines not to list it, but anyone with the link can open i
 
 - **New scores show up on their own** every Tuesday and Thursday from September to January. A new season is added once your
   league starts playing it. To update right away, run **2. Update my league** in the Actions tab.
+- **New pages and fixes arrive the same way.** Each update first gets this project's latest tested version. Your settings,
+  stats, photos and `wrangler.jsonc` are never touched, but edits you make to any other file are replaced. To change the
+  code yourself, or to stay on the version you have, add `auto_update = false` under `[league]` in `league/league.toml`.
 - **Change names, colors, rivalries and more** by editing `league/league.toml` on GitHub with the pencil button. Saving it
   updates the site. `league/league.example.toml` explains every setting.
 - **Add your own house rules** in the same file. Any league can have them, such as 100 points when a quarterback makes a
@@ -95,7 +98,9 @@ npx wrangler deploy         # put it online, with Node.js installed
 | `.github/workflows/` | The setup form, the weekly update, and this project's own tests |
 | `tests/` | Made-up leagues of many shapes, run through everything |
 
-Run the tests with `uv run tests/test_leagues.py`, `uv run tests/test_sleeper.py` and `uv run tests/test_setup.py`.
+Run the tests with `uv run tests/test_leagues.py`, `uv run tests/test_sleeper.py`, `uv run tests/test_setup.py` and
+`uv run tests/test_latest.py`. When a change to `main` passes them all, the `release` branch moves to it, and that's where
+every copy gets its updates.
 
 Not connected with or endorsed by ESPN or Sleeper.
 

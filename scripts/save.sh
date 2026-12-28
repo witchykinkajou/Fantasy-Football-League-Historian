@@ -1,5 +1,5 @@
 #!/bin/sh
-# Used by the GitHub workflows: save the league folder if anything in it changed.
+# Used by the GitHub workflows: save the league folder, and a new version of the project if latest.py got one.
 set -e
 git add league
 if git diff --cached --quiet; then

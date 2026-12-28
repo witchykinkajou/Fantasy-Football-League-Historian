@@ -1,6 +1,7 @@
 # Your league's folder
 
-Everything that belongs to your league goes here, and nothing else in the project needs to change:
+Everything that belongs to your league goes here, and nothing else in the project needs to change. Updates never touch your
+files here:
 
 - `league.toml`: your settings. The setup form makes it, and `league.example.toml` explains everything you can add.
 - `stats.json`: your league's numbers, written by `scripts/stats.py`.
