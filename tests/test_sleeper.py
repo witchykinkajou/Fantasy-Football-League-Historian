@@ -43,6 +43,11 @@ def pretend(raw, plays_median, keepers, dynasty):
         slots = info["settings"]["rosterSettings"]["lineupSlotCounts"]
         order = [s for s, n in slots.items() if s != "20" for _ in range(n)]
         records = {t["id"]: dict(t["record"]["overall"]) for t in info["teams"]}
+        if info["chopped"]:  # Sleeper often leaves the week a team went out off its total
+            for g in info["schedule"]:
+                t = g["home"]["teamId"]
+                if t % 2 and next(x["choppedWeek"] for x in info["teams"] if x["id"] == t) == g["matchupPeriodId"]:
+                    records[t]["pointsFor"] = round(records[t]["pointsFor"] - g["home"]["totalPoints"], 2)
         if plays_median:
             for w in range(1, min(done, regular) + 1):
                 pts = {g[s]["teamId"]: g[s]["totalPoints"] for g in info["schedule"] if g["matchupPeriodId"] == w for s in ("home", "away") if s in g and "away" in g}

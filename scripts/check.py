@@ -44,8 +44,9 @@ def chops(league, done):
     recount = 0
     for t in league["teams"]:
         official, mine = t["record"]["overall"]["pointsFor"], sum(week.get(t["id"], 0) for week in scores.values())
-        if not close(official, mine):
-            if abs(official - mine) <= 0.05 * official:
+        left_out = mine - scores.get(t["choppedWeek"], {}).get(t["id"], 0)  # Sleeper often forgets the week a team went out
+        if not close(official, mine) and not close(official, left_out):
+            if min(abs(official - left_out), abs(official - mine)) <= 0.05 * official:
                 recount += 1
             else:
                 problems.append(f"team {t['id']} points: weeks give {mine:.2f}, Sleeper standings say {official:.2f}")
