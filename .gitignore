@@ -6,6 +6,7 @@
 # Raw data from the platform, and the built site
 /data/
 /dist/
+/build/
 
 .venv/
 __pycache__/
