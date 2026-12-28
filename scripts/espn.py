@@ -114,6 +114,9 @@ def who_had_whom(log, rosters, last_week):
                 elif i["type"] in ("DRAFT", "ADD", "TRADE"):
                     holder[p] = (to, i["type"])
                     held[to, p] = i["type"]
+                elif i["type"] == "KEPT":  # held over from last season, with last season's label
+                    holder[p] = (to, i["how"])
+                    held[to, p] = i["how"]
         for team in rosters(week).get("teams", []):
             t = team["id"]
             for e in (team.get("roster") or {}).get("entries", []):
@@ -134,7 +137,9 @@ def compare_labels(latest, holder):
             theirs = e.get("acquisitionType")
             now = holder.get(e["playerId"])
             ours = now[1] if now and now[0] == team["id"] else None
-            if theirs and theirs == ours:
+            if not theirs:  # Sleeper doesn't label them
+                continue
+            if theirs == ours:
                 agree += 1
             else:
                 name = e["playerPoolEntry"]["player"].get("fullName", "unnamed player")

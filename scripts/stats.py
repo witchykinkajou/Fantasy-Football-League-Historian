@@ -9,6 +9,7 @@ Run pull.py and check.py first.
 import json
 import sys
 from collections import Counter, defaultdict
+from statistics import median
 
 from espn import NOT_STARTING, load, merge_log, saved_seasons, week_points, weeks, who_had_whom
 from league import Problem, folder, name_teams, settings
@@ -140,6 +141,11 @@ def main():
             if len(pts) < 2:
                 continue
             wins_available += len(pts) / 2
+            if league.get("medianGame"):  # a second result each week against the median, which has no luck in it
+                middle = median(pts.values())
+                wins_available += sum(1 if p > middle else 0.5 if p == middle else 0 for p in pts.values())
+                for t, p in pts.items():
+                    expected[t] += 1 if p > middle else 0.5 if p == middle else 0
             for t in pts:
                 others = [p for u, p in pts.items() if u != t]
                 expected[t] += sum(1 if pts[t] > p else 0.5 if pts[t] == p else 0 for p in others) / len(others)
@@ -187,6 +193,7 @@ def main():
             if m.get("status") == "EXECUTED":
                 swaps |= {(m["scoringPeriodId"], i["playerId"], i["fromTeamId"], i["toTeamId"])
                           for i in m.get("items", []) if i["type"] == "TRADE"}
+        swaps = {s for s in swaps if s[2] and s[3]}  # both sides have to be known
         pairs = {(w, frozenset((a, b))) for w, _, a, b in swaps}
         # A player traded twice in one week looks like a third, one-way trade. Drop it.
         ways = {(w, a, b) for w, _, a, b in swaps}
@@ -198,9 +205,10 @@ def main():
         trades += [{"y": season, "p": sorted(name[t] for t in pair)} for _, pair in pairs]
         count = Counter(t for _, pair in pairs for t in pair)
         for t in league["teams"]:
-            if count[t["id"]] != t["transactionCounter"]["trades"]:
+            # Sleeper has three-way trades, which show up here as more than one pair
+            if league.get("platform") != "Sleeper" and count[t["id"]] != t["transactionCounter"]["trades"]:
                 warnings.append(f"{season} {name[t['id']]}: {count[t['id']]} trades found, "
-                                f"ESPN counts {t['transactionCounter']['trades']}")
+                                f"{league.get('platform', 'ESPN')} counts {t['transactionCounter']['trades']}")
 
         # Draft: place at his position when picked against place at the end
         totals = season_totals(season, done if live else 99)

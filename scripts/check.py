@@ -3,18 +3,30 @@
 # ///
 """Check the seasons saved by pull.py. Works offline from data/raw.
 
-For every season: records and points rebuilt from each game must match ESPN's
-standings, starters must add up to ESPN's team score every finished week, and
+For every season: records and points rebuilt from each game must match the platform's
+standings, starters must add up to its team score every finished week, and
 every rostered player needs a known way he was acquired.
 """
 import sys
 from collections import Counter
+from statistics import median
 
 from espn import NOT_STARTING, compare_labels, load, merge_log, saved_seasons, week_points, weeks, who_had_whom
 
 
 def close(a, b):
     return abs(a - b) <= 0.02
+
+
+def add_median_games(league, mine, done):
+    """Some Sleeper leagues also play the week's median score, for a second win or loss."""
+    sched = league["settings"]["scheduleSettings"]
+    for p in range(1, sched["matchupPeriodCount"] + 1):
+        scores = {g[s]["teamId"]: g[s]["totalPoints"] for g in league["schedule"] if g["matchupPeriodId"] == p for s in ("home", "away")}
+        if max(sched["matchupPeriods"][str(p)]) <= done and scores:
+            middle = median(scores.values())
+            for t, pts in scores.items():
+                mine[t]["wins" if pts > middle else "losses" if pts < middle else "ties"] += 1
 
 
 def standings(league, done):
@@ -38,19 +50,35 @@ def standings(league, done):
             better = g[me]["totalPoints"] - g[them]["totalPoints"]
             if (g["winner"] == side and better < 0) or (g["winner"] == "TIE" and not close(better, 0)):
                 r["odd results"] += 1
-    problems = []
+    if league.get("medianGame"):
+        add_median_games(league, mine, done)
+    source, problems, recount = league.get("platform", "ESPN"), [], []
+    # Sleeper's standings keep each score as first counted, while its games pick up later scoring changes. So a season's
+    # points can differ a little, and a close game can flip, as long as the league's total wins stay the same.
+    total = {k: sum(t["record"]["overall"][k] - mine[t["id"]][k] for t in league["teams"]) for k in ("wins", "losses", "ties")}
+    lenient = source == "Sleeper" and not any(total.values())
     for t in league["teams"]:
-        espn, r = t["record"]["overall"], mine[t["id"]]
+        official, r = t["record"]["overall"], mine[t["id"]]
         for k in ("wins", "losses", "ties", "pointsFor", "pointsAgainst"):
-            if not close(espn[k], r[k]):
-                problems.append(f"team {t['id']} {k}: games give {r[k]:.2f}, ESPN standings say {espn[k]:.2f}")
+            if close(official[k], r[k]):
+                continue
+            text = f"team {t['id']} {k}: games give {r[k]:.2f}, {source} standings say {official[k]:.2f}"
+            small = abs(official[k] - r[k]) <= (0.05 * official[k] if k.startswith("points") else 1)
+            (recount if lenient and small else problems).append(text)
         if r["odd results"]:
             problems.append(f"team {t['id']}: {r['odd results']} result(s) don't match the scores")
+    if any("points" in x for x in recount):
+        flips = [x for x in recount if "points" not in x]
+        print(f"  Note: Sleeper has rescored games since its standings were set. The site shows the standings. "
+              f"{len(flips)} win, loss or tie counts differ, all by one.")
+    else:
+        problems += recount
     return problems
 
 
 def check_season(season):
     league, latest = load(season, "league"), load(season, "latest")
+    source = league.get("platform", "ESPN")
     last, done, _ = weeks(league)
     print(f"\n{season}: weeks 1 to {done} finished")
     problems = standings(league, done)
@@ -58,12 +86,15 @@ def check_season(season):
 
     log = merge_log(load(season, f"moves{w:02}") for w in range(0, last + 1))
     known, holder, found = who_had_whom(log, lambda w: load(season, f"roster{w:02}"), last)
-    print(f"  Traded players ESPN's log left out, found by comparing rosters: {len(found)}")
+    print(f"  Traded players {source}'s log left out, found by comparing rosters: {len(found)}")
     official = {}
     for g in league["schedule"]:
         for side in ("home", "away"):
             for w, pts in ((g.get(side) or {}).get("pointsByScoringPeriod") or {}).items():
                 official[g[side]["teamId"], int(w)] = pts
+    periods = league["settings"]["scheduleSettings"]["matchupPeriods"]
+    playing = {(g[s]["teamId"], w) for g in league["schedule"] for s in ("home", "away") if g.get(s)
+               for w in periods[str(g["matchupPeriodId"])] if w <= done}
     lineups, how_count, blanks = 0, Counter(), 0
     for week in range(1, done + 1):
         for team in load(season, f"roster{week:02}")["teams"]:
@@ -79,17 +110,19 @@ def check_season(season):
                     blanks += pts is None
                     total += pts or 0
             score = official.get((team["id"], week))
+            if (team["id"], week) not in playing:
+                continue  # bye
             if score is None:
                 problems.append(f"week {week} team {team['id']}: no official score")
             elif not close(total, score):
-                problems.append(f"week {week} team {team['id']}: starters {total:.2f}, ESPN {score:.2f}")
+                problems.append(f"week {week} team {team['id']}: starters {total:.2f}, {source} {score:.2f}")
             else:
                 lineups += 1
-    print(f"  Lineups that add up to ESPN's score: {lineups} of {done * len(league['teams'])}")
+    print(f"  Lineups that add up to {source}'s score: {lineups} of {len(playing)}")
     print(f"  Starters with no points entry: {blanks}")
     print(f"  Acquired (player-weeks): {dict(how_count)}")
     agree, differ = compare_labels(latest, holder)
-    print(f"  ESPN's own labels, newest rosters: {agree} agree, {len(differ)} differ")
+    print(f"  {source}'s own labels, newest rosters: {agree} agree, {len(differ)} differ")
     problems += differ
     for p in problems[:25]:
         print("  PROBLEM: " + p)

@@ -5,8 +5,8 @@ manager, draft steals and busts, waiver pickups, luck, rivalries, trades and car
 
 Each league runs its own copy, free, on its own Cloudflare account. Nobody else holds your league's data or logins.
 
-> **Early version.** It works with ESPN leagues, and setup still uses the command line. A browser-only setup, automatic
-> weekly updates and Sleeper support are next.
+> **Early version.** It works with ESPN and Sleeper leagues, and setup still uses the command line. A browser-only setup and
+> automatic weekly updates are next.
 
 ## Try the demo
 
@@ -21,14 +21,15 @@ Then open `dist/index.html`.
 ## Add your league
 
 1. Make your own **private** copy of this project.
-2. Copy `league/league.example.toml` to `league/league.toml`, then fill in your league's name, ID and seasons (2018 or later).
-3. If your ESPN league is private, copy `.env.example` to `.env` and paste in your `espn_s2` and `SWID` cookies from
+2. Copy `league/league.example.toml` to `league/league.toml`, then fill in your league's name, platform and ID.
+   ESPN leagues also need their seasons (2018 or later). Sleeper finds every season from one ID.
+3. Sleeper leagues skip this step. If your ESPN league is private, copy `.env.example` to `.env` and paste in your `espn_s2` and `SWID` cookies from
    espn.com. Treat them like a password. They are only sent to ESPN, and git ignores the file.
 4. Run these in order:
 
 ```
 uv run scripts/pull.py      # download every season
-uv run scripts/check.py     # compare the numbers with ESPN's own standings
+uv run scripts/check.py     # compare the numbers with the platform's own standings
 uv run scripts/stats.py     # work out the stats
 uv run scripts/build.py     # put the site together in dist/
 ```
@@ -36,6 +37,10 @@ uv run scripts/build.py     # put the site together in dist/
 5. Open `dist/index.html` and check the names. Fix any under `[[managers]]`, then run the last two again.
 
 Everything you can change is explained in `league/league.example.toml`.
+
+**On Sleeper:** redraft, keeper and dynasty leagues work, including ones that also play the weekly median. Elimination
+(guillotine) leagues don't yet. Names start out as Sleeper usernames. Sleeper sometimes rescores old games without
+updating its standings, so `check.py` may note small differences. Sleeper's data is free for non-commercial use only.
 
 ## Put it online
 
@@ -68,9 +73,9 @@ npx wrangler secret put ADMIN_KEY      # the editor's passphrase, 12 characters 
 | `src/`, `migrations/` | The press box |
 | `tests/` | Made-up leagues of many shapes, run through everything |
 
-Run the tests with `uv run tests/test_leagues.py`.
+Run the tests with `uv run tests/test_leagues.py` and `uv run tests/test_sleeper.py`.
 
-Not connected with or endorsed by ESPN.
+Not connected with or endorsed by ESPN or Sleeper.
 
 ## License
 
