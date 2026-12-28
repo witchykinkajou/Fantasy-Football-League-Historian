@@ -9,7 +9,7 @@ jobs:
   leagues:
     # Copies of this project hold one league's data and don't need to test the code
     if: github.repository == 'witchykinkajou/Fantasy-Football-League-Historian'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # the pinned Playwright has no browser for 26.04
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
