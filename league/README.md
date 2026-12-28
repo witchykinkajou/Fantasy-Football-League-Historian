@@ -1,0 +1,13 @@
+# Your league's folder
+
+Everything that belongs to your league goes here, and nothing else in the project needs to change:
+
+- `league.toml`: your settings. Copy `league.example.toml` to start.
+- `stats.json`: your league's numbers, written by `scripts/stats.py`.
+- `photos/`: one picture per manager, named after them, like `Sam.jpg` or `Sam and Alex.heic`. Capital letters don't
+  matter. JPG, PNG, HEIC and WebP work. A manager without a photo gets their initials.
+
+Until `league.toml` exists, the site shows the demo league.
+
+**Keep your copy of this project private.** This folder holds your league's names and original photos. The photos on the
+site are small copies with location details removed, but the originals here still have them.

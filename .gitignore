@@ -1,0 +1,16 @@
+# Platform logins. Never commit these.
+.env
+.env.*
+!.env.example
+
+# Raw data from the platform, and the built site
+/data/
+/dist/
+
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+.wrangler/
+.dev.vars*
+node_modules/

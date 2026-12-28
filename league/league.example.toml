@@ -1,0 +1,83 @@
+# Copy this file to league.toml and change what you like.
+# Lines that start with # are ignored. Everything outside [league] is optional.
+
+[league]
+name = "My League"
+platform = "espn"           # or "sleeper"
+id = 123456                 # ESPN: the number after leagueId= in your league's web address
+                            # Sleeper: the long number after /leagues/ in the address, in quotes. Any season's works.
+first_season = 2021         # Sleeper leagues can leave these two out to get every season
+last_season = 2026
+# established = 2015        # if the league is older than its first season here
+# tagline = "League stats and history."
+# footer = "A line for the bottom of every page."
+# url = "https://your-site.workers.dev"   # turns on the picture shown when someone shares the link
+# commissioner = "Sam"      # who runs the press box
+
+# Two colors. If the primary is too light for white text, the site uses a darker shade.
+[colors]
+primary = "#12372a"
+accent = "#f2b134"
+
+# Names come from the platform. Use these to change one, or when a team changed hands.
+# "team" is the team number. "from" and "through" are optional seasons.
+# [[managers]]
+# team = 3
+# name = "Sam"
+# through = 2023
+# nicknames = ["Sammy"]
+#
+# [[managers]]
+# team = 3
+# name = "Alex & Jo"
+# from = 2024
+
+# How last place is decided for each finished season.
+# rule = "worst_record" uses the regular season record, then the fewest points. rule = "none" leaves it blank.
+# A name under results always wins.
+[last_place]
+name = "Toilet bowl"
+icon = "🚽"
+rule = "worst_record"
+# [last_place.results]
+# 2025 = "Sam"
+
+# Chopped leagues only: extra points you give by hand because Sleeper can't score them. Only starters count.
+# position: QB, RB, WR, TE or K
+# stat: tackle (solo only), pass_attempt, completion, pass_yard, pass_touchdown, carry, rush_yard, rush_touchdown, catch,
+#       catch_yard, catch_touchdown
+# [[house_rules]]
+# position = "QB"
+# stat = "tackle"
+# points = 100              # for each one
+# called = "QB tackle"      # optional
+# from = 2025               # optional seasons
+# through = 2026
+
+# Without any, the site shows the pairs who have played the most.
+# [[rivalries]]
+# managers = ["Sam", "Alex & Jo"]
+# called = "Sammy"          # optional, shown instead of the first name
+# story = "It started with a bad trade."
+
+# Reword page headlines: leaders, years, all, radar, playoffs, rivals, managers, lore, champion
+# [headlines]
+# champion = "{name} has the belt"
+# rivals = "Bad blood"
+#
+# Reword intros: all, rivals
+# [intros]
+# rivals = "Do not seat these people together."
+
+[pages]
+press_box = false           # posts from league members. Needs a passphrase, see the README.
+hide = []                   # any of: years, all, radar, playoffs, draft, waivers, luck, rivals, deals, managers, lore
+
+# The lore page stays hidden until something is here.
+# [lore]
+# text = "How it all started."
+# [lore.punishments]
+# 2025 = "Wore the hat"
+# [[lore.sections]]
+# title = "Draft night"
+# text = "Always at Sam's."
