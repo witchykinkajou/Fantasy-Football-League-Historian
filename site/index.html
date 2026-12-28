@@ -52,13 +52,14 @@ button,select,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 .mini ol{list-style:none;margin:6px 0 0;padding:0}.mini li a{display:grid;grid-template-columns:25px minmax(0,1fr) auto;align-items:center;height:30px;padding:0 6px;border-radius:9px;font-size:15px;font-weight:500;font-variant-numeric:tabular-nums}.mini li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mini li em{font-style:normal;opacity:.8;font-size:14px}.mini li.cut{border-bottom:1px solid rgb(255 255 255/.4)}.mini h4{padding:0 6px}
 .story{padding:14px;border-radius:15px;background:rgb(255 255 255/.14);font-size:15px;line-height:1.4}.story p{margin:4px 0 10px;min-height:4.2em;overflow-wrap:anywhere}.story div{display:flex;gap:8px}.story.tight{padding:9px 14px}.story.tight p{margin-bottom:0;min-height:0}.story.tight div{display:none}.story :is(a,button){display:grid;place-items:center;min-height:36px;padding:0 13px;border:0;border-radius:11px;background:rgb(255 255 255/.16);color:#fff;font-size:14px;font-weight:600}
 #yearbar{margin-top:auto;flex:none;display:flex;gap:1px;overflow-x:auto;scrollbar-width:none;padding:3px;border-radius:13px;background:rgb(255 255 255/.12)}#yearbar a{flex:1 0 29px;min-height:40px;display:grid;place-items:center;border-radius:10px;font-size:13px;font-weight:700}#yearbar a[aria-current]{background:#fff;color:#17201c}
+#mode{flex:none;display:flex;gap:1px;padding:3px;border-radius:13px;background:rgb(255 255 255/.12)}#mode button{flex:1;min-width:38px;min-height:36px;display:grid;place-items:center;border:0;border-radius:10px;background:none;color:#fff}#mode [aria-pressed=true]{background:#fff;color:#17201c}
 .ic{width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #page{background:var(--bg);border-radius:20px;margin:10px 10px 10px 4px;min-height:calc(100vh - 20px);display:flex;flex-direction:column;overflow:clip}
 #sub{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding:12px calc(var(--g) - 12px);border-bottom:1px solid var(--rule)}#sub a{flex:none;display:flex;align-items:center;min-height:42px;padding:0 14px;border-radius:12px;color:var(--soft);font-size:15px;font-weight:600;text-decoration:none}#sub a[aria-current]{background:var(--card);color:var(--ink)}#sub a:focus-visible{outline-offset:-3px}@media(hover:hover){#sub a:hover{color:var(--ink)}}
 main{padding:34px var(--g) 56px;flex:1}main>section{display:none}main>section.on{display:block}main>section>h2:first-child,[data-pane]>h2:first-child{margin-top:0}
 footer{padding:22px var(--g) 26px;border-top:1px solid var(--rule);color:var(--soft)}footer p{max-width:70ch;margin:0 0 6px;font-size:14px}footer b{color:var(--ink)}
 #dock{display:none}
-@media(max-width:900px){#app{display:block}#side{position:static;height:auto;padding:12px 14px 4px}#side>:not(.brand){display:none}
+@media(max-width:900px){#app{display:block}#side{position:static;height:auto;padding:12px 14px 4px;flex-direction:row;align-items:center}#side>:not(.brand,#mode){display:none}.brand{flex:1}#mode button{min-height:40px}
   #page{margin:8px;min-height:calc(100vh - 80px);padding-bottom:78px}main{padding-top:22px}
   #dock{position:fixed;z-index:6;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));display:flex;gap:3px;padding:6px;border-radius:22px;background:light-dark(#fff,#28312d);color:var(--ink);box-shadow:0 6px 28px rgb(0 0 0/.28)}
   #dock>*{flex:1;min-height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:0;border-radius:16px;background:none;color:inherit;font-size:13px;font-weight:600;text-decoration:none}#dock [aria-current]{background:var(--frame);color:#fff}}
@@ -197,11 +198,13 @@ svg.weeks,svg.dots{display:block;width:100%;font-size:13px;font-variant-numeric:
 .dials{display:grid;gap:14px;align-content:start}.dials label{display:grid;grid-template-columns:1fr auto;font-weight:600}.dials output{font-weight:800;font-variant-numeric:tabular-nums}.dials input{grid-column:1/-1;width:100%;height:32px;margin:0;accent-color:var(--bar);cursor:pointer}.dials small{grid-column:1/-1;font-weight:500;font-size:14px;color:var(--soft)}
 #ranks{list-style:none;margin:0;padding:0}#ranks li{display:grid;grid-template-columns:1.6em minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--rule);background:var(--bg)}#ranks li:last-child{border:0}#ranks em{font-style:normal;font-weight:600;color:var(--soft);font-variant-numeric:tabular-nums}#ranks strong{font-size:23px;font-weight:900;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 #ranks div{grid-column:2/-1;height:10px;border-radius:5px;background:var(--track);overflow:hidden}#ranks i{display:block;height:100%;border-radius:5px;background:var(--line);transition:width .2s}#ranks small{grid-column:2/-1;font-size:14px;color:var(--soft)}
-</style></head><body>
+</style>
+<script>{let t;try{t=localStorage.theme}catch{}if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}</script></head><body>
 <div id="app">
 <header id="side"><div class="brand"><img src="icon.png" alt=""><div><h1>{{name}}</h1><p>{{subtitle}}</p></div></div>
 <button type="button" class="find" data-jump><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16 16l4 4"/></svg><span>Jump to anything</span><kbd id="kbd"></kbd></button>
-<nav id="tabs" aria-label="Main pages"></nav><nav id="pins" aria-label="Managers"></nav><div id="extra"></div><nav id="yearbar" aria-label="Seasons"></nav></header>
+<nav id="tabs" aria-label="Main pages"></nav><nav id="pins" aria-label="Managers"></nav><div id="extra"></div><nav id="yearbar" aria-label="Seasons"></nav>
+<div id="mode" role="group" aria-label="Light or dark"><button type="button" data-v="auto" title="Match this device" aria-label="Match this device"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16z"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button><button type="button" data-v="light" title="Light" aria-label="Light"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6L19 19M5 19l1.4-1.4M17.6 6.4L19 5"/></svg></button><button type="button" data-v="dark" title="Dark" aria-label="Dark"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg></button></div></header>
 <div id="page"><nav id="sub" aria-label="Pages in this tab" hidden></nav><main id="main"></main>
 <footer><p><b>The official record of {{name}}.</b> {{footer}}</p><p id="fresh"></p><p>{{source}}</p><p id="desklinks" hidden><a href="#write">Write a post</a>, or <a href="#desk">the editor’s desk</a>.</p></footer></div>
 </div>
@@ -211,6 +214,7 @@ svg.weeks,svg.dots{display:block;width:100%;font-size:13px;font-variant-numeric:
 <script>
 {
 const L=window.LEAGUE,S=window.STATS,$=q=>document.querySelector(q),esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt()};`);
+for(const s of S.seasons)s.extra??=[]; // stats saved before house rules don't have it
 const f1=n=>n.toFixed(1),f0=n=>Math.round(n).toLocaleString('en-US'),pct=n=>n.toFixed(3).replace(/^0/,''),sg=n=>(n>0?'+':n<0?'\u2212':'')+Math.abs(n).toFixed(1);
 const ord=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th');
 const by=(a,k,d=-1)=>[...a].sort((x,y)=>d*(k(x)-k(y)));
@@ -622,6 +626,9 @@ const fill=()=>{const h=extra.clientHeight;if(!h)return;const a=archive[page],to
   if(box){const n=Math.floor((room-27)/31),all=mini.length;box.hidden=n<3;box.querySelector('a').textContent=n<all?`${NY} top ${n}`:`${NY} standings`;[...box.querySelectorAll('li')].forEach((e,i)=>{e.hidden=i>=n})}};
 extra.onclick=e=>{if(e.target.closest('button')){page=(page+1)%archive.length;fill();extra.querySelector('button').focus()}};
 $('#yearbar').innerHTML=Y.map(y=>`<a href="#years/${y}" aria-label="${y} season">’${String(y).slice(2)}</a>`).join('');$('#yearbar').hidden=!keys.includes('years');
+// Light, dark, or whatever the device is set to. The choice is kept in this browser and applied in the head, before anything shows.
+const mode=v=>{const e=document.documentElement;if(v==='auto')delete e.dataset.theme;else e.dataset.theme=v;for(const b of document.querySelectorAll('#mode button'))b.setAttribute('aria-pressed',b.dataset.v===v)};
+mode(document.documentElement.dataset.theme||'auto');$('#mode').onclick=e=>{const v=e.target.closest('button')?.dataset.v;if(!v)return;mode(v);try{v==='auto'?localStorage.removeItem('theme'):localStorage.theme=v}catch{}};
 $('#dock').innerHTML=TABS.map(x=>`<a href="#${x.ks[0]}">${ic(x.i)}${{'Current season':'Season','League wiki':'Wiki'}[x.t]||x.t}</a>`).join('')+`<button type="button" data-jump>${ic('find')}Find</button>`;
 // Jump to anything: search every page, manager and season
 const spots=[...TABS.flatMap(x=>x.ks.map(k=>({t:pageName(k),h:'#'+k,i:ic(ICON[k.split('/')[0]]?k.split('/')[0]:x.i),g:x.t}))),...(hasPages?S.managers.map(m=>({t:m,h:to(m),i:av(m),g:'Managers',also:(L.nicknames[m]||[]).join(' ')})):[]),...(keys.includes('years')?[...Y].reverse().map(y=>({t:y+' season',h:'#years/'+y,i:ic('years'),g:'Seasons'})):[])];
