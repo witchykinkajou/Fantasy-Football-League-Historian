@@ -12,6 +12,8 @@ from collections import Counter
 from statistics import median
 
 from espn import NOT_STARTING, compare_labels, load, merge_log, saved_seasons, week_points, weeks, who_had_whom
+from house import extras, house_rules
+from league import Problem, settings
 
 
 def close(a, b):
@@ -29,13 +31,17 @@ def add_median_games(league, mine, done):
                 mine[t]["wins" if pts > middle else "losses" if pts < middle else "ties"] += 1
 
 
-def chops(league, done):
+def chops(league, extra):
     """In a chopped league each week's lowest score goes home. Check the points, and note any week that went another way."""
     scores, problems, other = {}, [], 0
     for g in league["schedule"]:
         for w, pts in g["home"]["pointsByScoringPeriod"].items():
             scores.setdefault(int(w), {})[g["home"]["teamId"]] = g["home"]["totalPoints"]
     for w, week in scores.items():
+        week = week.copy()
+        for x in extra:
+            if x["week"] == w:
+                week[x["team"]] += x["points"]
         out = [t["id"] for t in league["teams"] if t["choppedWeek"] == w]
         lowest = sorted(week.values())[:len(out)]
         other += any(week[t] > max(lowest) + 0.02 for t in out)
@@ -107,7 +113,10 @@ def check_season(season):
     source = league.get("platform", "ESPN")
     last, done, _ = weeks(league)
     print(f"\n{season}: weeks 1 to {done} finished")
-    problems = (chops if league.get("chopped") else standings)(league, done)
+    extra = extras(season, league, done, house_rules(settings()))
+    problems = chops(league, extra) if league.get("chopped") else standings(league, done)
+    if extra:
+        print(f"  House rules: {len(extra)} extras, worth {sum(x['points'] for x in extra):g} points")
     print(f"  Standings: {f"all {len(league['teams'])} teams match" if not problems else 'see problems'}")
 
     log = merge_log(load(season, f"moves{w:02}") for w in range(0, last + 1))
@@ -162,4 +171,7 @@ if __name__ == "__main__":
     seasons = saved_seasons()
     if not seasons:
         sys.exit("STOPPED: nothing to check yet. Run pull.py first.")
-    sys.exit(0 if all([check_season(s) for s in seasons]) else 1)
+    try:
+        sys.exit(0 if all([check_season(s) for s in seasons]) else 1)
+    except Problem as e:
+        sys.exit(f"STOPPED: {e}")

@@ -25,6 +25,8 @@ LEAGUES = {"standard": ["--first", "2023"], "superflex": ["--first", "2024", "--
            "plays the median": ["--first", "2025"], "keepers": ["--first", "2024"],
            "dynasty": ["--first", "2024"],
            "chopped": ["--first", "2024", "--teams", "16", "--chopped", "--through", "9"], "chopped, finished": ["--first", "2025", "--chopped", "--through", "99"]}
+# Only the chopped leagues use it
+HOUSE = '[[house_rules]]\nposition = "QB"\nstat = "pass_touchdown"\npoints = 10\ncalled = "Bonus"\n'
 SLOT = {n: s for s, n in sleeper.SLOTS.items()}
 POSITION = {n: p for p, n in sleeper.POSITIONS.items()}
 STAT = {str(n): s for s, n in sleeper.STATS.items()}
@@ -150,6 +152,30 @@ def compare(a, b, keepers, plays_median):
     return out
 
 
+def house_rule_problems(season, raw, rows):
+    """Every score has to be the platform's own plus 10 for each touchdown its quarterback threw."""
+    chop, league = season["chop"], json.loads((raw / "league.json").read_text())
+    names = {m["id"]: m["firstName"] for m in league["members"]}
+    team = {t["id"]: names[t["primaryOwner"]] for t in league["teams"]}
+    should, total = {}, {}
+    for w in chop["weeks"]:
+        for t in json.loads((raw / f"roster{w:02}.json").read_text())["teams"]:
+            for e in t["roster"]["entries"]:
+                player = e["playerPoolEntry"]["player"]
+                if player["defaultPositionId"] == 1 and e["lineupSlotId"] != 20:
+                    should[team[t["id"]], w] = should.get((team[t["id"]], w), 0) + 10 * player["stats"][0]["stats"].get("4", 0)
+    for g in league["schedule"]:
+        for w, pts in g["home"]["pointsByScoringPeriod"].items():
+            m, w = team[g["home"]["teamId"]], int(w)
+            total[m] = total.get(m, 0) + pts + should.get((m, w), 0)
+            got = chop["scores"][m][chop["weeks"].index(w)]
+            if abs(got - pts - should.get((m, w), 0)) > 0.01:
+                return [f"house rule: {m} in week {w} of {season['y']} has {got}, not {pts} plus {should.get((m, w), 0)}"]
+    if not chop["extra"] or any(abs(r["pf"] - total[r["m"]]) > 0.02 for r in rows if r["y"] == season["y"]):
+        return ["house rule: season points are wrong"]
+    return []
+
+
 def main():
     failed = 0
     for name, options in LEAGUES.items():
@@ -159,7 +185,7 @@ def main():
                 for kind in ("demo", "sleeper"):
                     here = Path(tmp) / kind
                     here.mkdir()
-                    (here / "league.toml").write_text('[league]\nname = "Test"\n')
+                    (here / "league.toml").write_text('[league]\nname = "Test"\n' + HOUSE)
                     env = {**os.environ, "LEAGUE_DIR": str(here), "RAW_DIR": str(here / "raw")}
                     if kind == "demo":
                         script("demo.py", env, *options)
@@ -176,6 +202,9 @@ def main():
                     late = [p for p in results[1]["busts"] + results[1]["now"]["busts"] if p["y"] > 2024]
                     if not late or any(p["f"] > 40 for p in late):  # ranked among the 40 drafted, not the whole NFL
                         problems.append(f"rookie drafts are ranked wrong: {late}")
+                for s in results[1]["seasons"]:
+                    if s["chop"]:
+                        problems += house_rule_problems(s, Path(tmp) / "demo" / "raw" / str(s["y"]), results[1]["rows"])
             except AssertionError as e:
                 problems = [str(e)]
         failed += bool(problems)

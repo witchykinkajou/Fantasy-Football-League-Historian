@@ -12,6 +12,7 @@ from collections import Counter, defaultdict
 from statistics import median
 
 from espn import NOT_STARTING, load, merge_log, saved_seasons, week_points, weeks, who_had_whom
+from house import extras, house_rules
 from league import Problem, folder, name_teams, settings
 
 POSITION = {1: "QB", 2: "RB", 3: "WR", 4: "TE"}
@@ -90,6 +91,7 @@ def season_totals(season, done):
 
 def main():
     config = settings()
+    rules = house_rules(config)
     years = saved_seasons()
     if not years:
         raise Problem("No finished weeks found. Run pull.py first.")
@@ -139,6 +141,11 @@ def main():
             games.append({"y": season, "w": span[0], "k": kind, "a": name[h["teamId"]], "b": name[a["teamId"]],
                           "pa": r2(h["totalPoints"]), "pb": r2(a["totalPoints"]),
                           "win": {"HOME": name[h["teamId"]], "AWAY": name[a["teamId"]], "TIE": None}[g["winner"]]})
+
+        extra = extras(season, league, done, rules)
+        for x in extra:
+            weekly[x["team"], x["week"]] += x["points"]
+            adjusted[x["team"]] += x["points"]
 
         # Luck, regular season only
         expected, wins_available = Counter(), 0
@@ -274,8 +281,11 @@ def main():
         size = len(league["teams"])
         chop = None
         if league.get("chopped"):
+            for n, r in enumerate(sorted(rows[-size:], key=lambda r: (-(r["cut"] or 99), r["seed"] if r["cut"] else -r["pf"])), 1):
+                r["seed"] = n  # house rules can change who leads
             out_in = {t["id"]: t["choppedWeek"] for t in league["teams"]}
-            chop = {"weeks": reg_weeks, "scores": {name[t]: [r2(weekly[t, w]) if (t, w) in weekly else None for w in reg_weeks] for t in name},
+            chop = {"weeks": reg_weeks, "extra": [{"w": x["week"], "m": name[x["team"]], "p": x["player"], "pts": x["points"], "rule": x["rule"]} for x in extra],
+                    "scores": {name[t]: [r2(weekly[t, w]) if (t, w) in weekly else None for w in reg_weeks] for t in name},
                     "out": [{"w": w, "m": name[t], "p": r2(weekly.get((t, w), 0)),
                              # the lowest score that stayed in, which is what it took to survive
                              "safe": r2(min((p for (u, x), p in weekly.items() if x == w and out_in[u] != w), default=0))}
