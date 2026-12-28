@@ -19,7 +19,7 @@ NOT_LINEUP = {"BN", "IR", "TAXI"}
 BENCH = 20
 POSITIONS = {"QB": 1, "RB": 2, "WR": 3, "TE": 4, "K": 5, "DEF": 16}
 STATS = {"pass_yd": 3, "pass_td": 4, "pass_cmp": 1, "pass_att": 0, "rush_yd": 24, "rush_td": 25, "rush_att": 23,
-         "rec_yd": 42, "rec_td": 43, "rec": 53}
+         "rec_yd": 42, "rec_td": 43, "rec": 53, "idp_tkl_solo": 108}
 
 
 @cache

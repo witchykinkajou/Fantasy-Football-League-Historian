@@ -29,6 +29,7 @@ LEAGUES = {
     "superflex": ["--teams", "12", "--shape", "superflex", "--first", "2023"],
     "every page hidden, everything else set": ["--first", "2024"],
     "chopped, nine weeks in": ["--first", "2024", "--teams", "16", "--chopped", "--through", "9"],
+    "chopped, with house rules": ["--first", "2025", "--teams", "12", "--chopped", "--through", "9"],
     "chopped, finished": ["--first", "2024", "--teams", "16", "--chopped", "--through", "99"],
     "chopped, first season, week 1 done": ["--first", "2026", "--teams", "12", "--chopped", "--through", "1"],
     "chopped this year only": ["--first", "2023", "--teams", "12", "--through", "6", "--chopped", "2026"],
@@ -66,6 +67,7 @@ text = "Once upon a time."
 punishments = {2024 = "Wore the hat"}
 sections = [{title = "Draft night", text = "Somewhere"}]
 """
+HOUSE = '[[house_rules]]\nposition = "QB"\nstat = "pass_touchdown"\npoints = 10\ncalled = "Bonus <b>"\n'
 BROKEN = ["undefined", "NaN", "Infinity", "[object", "{{"]
 
 
@@ -116,6 +118,8 @@ def try_extras(page, tab, width):
             return Object.values(c.scores).flat().filter(p => p !== null).length }""")
         if page.locator("section.on .chopped rect").count() != tiles:
             problems.append(f"{tab} doesn't have one tile per score")
+        if page.evaluate("window.STATS.seasons.at(-1).chop?.extra.length") and tab == "#season" and "’s Bonus <b>" not in page.inner_text("section.on .tell"):
+            problems.append("a score with house rule points doesn't say so")
         page.mouse.move(0, 0)  # resting on a tile would pick it
         before = page.inner_text("section.on .tell")
         page.locator("section.on .chopped").press("ArrowUp")
@@ -188,7 +192,7 @@ def look(browser, dist, least):
 
 def try_league(name, league, options):
     full = name.startswith("every page hidden")
-    (league / "league.toml").write_text(SETTINGS + (FULL if full else ""))
+    (league / "league.toml").write_text(SETTINGS + (FULL if full else HOUSE if "house rules" in name else ""))
     env = {**os.environ, "LEAGUE_DIR": str(league), "RAW_DIR": str(league / "raw"), "DIST_DIR": str(league / "dist")}
     try:
         run("demo.py", env, *options)

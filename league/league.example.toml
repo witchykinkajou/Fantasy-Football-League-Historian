@@ -49,6 +49,18 @@ rule = "worst_record"
 # [last_place.results]
 # 2025 = "Sam"
 
+# Chopped leagues only: extra points you give by hand because Sleeper can't score them. Only starters count.
+# position: QB, RB, WR, TE or K
+# stat: tackle (solo only), pass_attempt, completion, pass_yard, pass_touchdown, carry, rush_yard, rush_touchdown, catch,
+#       catch_yard, catch_touchdown
+# [[house_rules]]
+# position = "QB"
+# stat = "tackle"
+# points = 100              # for each one
+# called = "QB tackle"      # optional
+# from = 2025               # optional seasons
+# through = 2026
+
 # Without any, the site shows the pairs who have played the most.
 # [[rivalries]]
 # managers = ["Sam", "Alex & Jo"]
