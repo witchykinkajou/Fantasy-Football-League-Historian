@@ -5,6 +5,7 @@ Raw replies are saved in data/raw, which git ignores.
 """
 import json
 import os
+from datetime import date
 from pathlib import Path
 
 from league import ROOT, Problem
@@ -14,19 +15,31 @@ RAW = Path(os.environ.get("RAW_DIR") or ROOT / "data" / "raw")
 NOT_STARTING = {20, 21}  # bench, injured reserve
 
 
+class Missing(Problem):
+    """ESPN has nothing there, such as a season the league hasn't been renewed for."""
+
+
+def current_season():
+    """The NFL season a date belongs to. New leagues open in the summer, and a season runs into January."""
+    today = date.today()
+    return today.year if today.month >= 8 else today.year - 1
+
+
 def load_cookies(path):
-    """None when there is no .env file, which is fine for a public league."""
-    if not path.exists():
+    """From .env, or from GitHub's secrets. None when there are neither, which is fine for a public league."""
+    lines = path.read_text(encoding="utf-8-sig").splitlines() if path.exists() else [
+        f"{k}={os.environ[k]}" for k in ("ESPN_S2", "SWID") if os.environ.get(k)]
+    if not lines:
         return None
     found = {}
-    for line in path.read_text(encoding="utf-8-sig").splitlines():
+    for line in lines:
         name, eq, value = line.partition("=")
         if eq and not name.strip().startswith("#"):
             found[name.strip().lower()] = value.strip().strip("\"'\u201c\u201d\u2018\u2019")
     s2, swid = found.get("espn_s2", ""), found.get("swid", "")
     missing = [n for n, v in (("espn_s2", s2), ("SWID", swid)) if not v]
     if missing:
-        raise Problem(f"Nothing is filled in for {' and '.join(missing)} in .env. Was the file saved?")
+        raise Problem(f"Nothing is filled in for {' and '.join(missing)}. A private league needs both, in .env or in your copy's GitHub secrets.")
     for name, value in (("espn_s2", s2), ("SWID", swid)):
         if not value.isascii() or any(c.isspace() or c == ";" for c in value):
             raise Problem(f"{name} has a space or odd character in it. Copy it again.")
@@ -46,8 +59,10 @@ def fetch(league_id, season, cookies, views, week, save_as, only=None):
     except requests.RequestException as e:
         raise Problem(f"Could not reach ESPN ({type(e).__name__}).") from None
     if r.status_code in (401, 403):
-        raise Problem(f"ESPN refused access (HTTP {r.status_code}). If the league is private, the cookies in .env "
-                      "are missing, wrong or expired, or this account can't see that season.")
+        raise Problem(f"ESPN refused access (HTTP {r.status_code}). If the league is private, its espn_s2 and "
+                      "SWID are missing, wrong or expired, or this account can't see that season.")
+    if r.status_code == 404:
+        raise Missing(f"ESPN has no league {league_id} in {season}.")
     if r.status_code != 200:
         raise Problem(f"ESPN answered HTTP {r.status_code}.")
     try:

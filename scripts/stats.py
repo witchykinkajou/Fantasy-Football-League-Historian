@@ -242,7 +242,7 @@ def main():
             one_way = ((w, a, b) in ways) != ((w, b, a) in ways)
             if one_way and any({(w, frozenset((a, c))), (w, frozenset((b, c)))} <= pairs for c in name if c not in pair):
                 pairs.discard((w, pair))
-        trades += [{"y": season, "p": sorted(name[t] for t in pair)} for _, pair in pairs]
+        trades += [{"y": season, "p": sorted(name[t] for t in pair)} for _, pair in sorted(pairs, key=lambda x: (x[0], sorted(x[1])))]
         count = Counter(t for _, pair in pairs for t in pair)
         for t in league["teams"]:
             # Sleeper has three-way trades, which show up here as more than one pair

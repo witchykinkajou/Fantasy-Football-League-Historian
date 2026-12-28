@@ -24,7 +24,7 @@ async function same(key, a, b) {
   for (let i = 0; i < x.length; i++) d |= x.charCodeAt(i) ^ y.charCodeAt(i);
   return d === 0;
 }
-const ready = env => typeof env.ADMIN_KEY === "string" && env.ADMIN_KEY.length >= 12;
+const ready = env => !!env.DB && typeof env.ADMIN_KEY === "string" && env.ADMIN_KEY.length >= 12;
 
 async function isEditor(req, env) {
   if (!ready(env)) return false;

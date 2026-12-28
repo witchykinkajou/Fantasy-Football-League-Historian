@@ -8,7 +8,8 @@
   "send_metrics": false,
   // If the build fails, the live site stays as it was.
   "build": { "command": "uv run scripts/build.py" },
-  "assets": { "directory": "./dist", "run_worker_first": ["/api/*"] },
-  // Holds press box posts. Cloudflare creates it on the first deploy.
-  "d1_databases": [{ "binding": "DB", "database_name": "league-history-posts", "migrations_dir": "migrations" }]
+  "assets": { "directory": "./dist", "run_worker_first": ["/api/*"] }
+  // Only the press box needs this. Take the slashes off both lines and put in your database's ID. The README has the steps.
+  // , "d1_databases": [{ "binding": "DB", "database_name": "league-history-posts", "migrations_dir": "migrations",
+  //   "database_id": "PASTE-THE-ID-HERE" }]
 }

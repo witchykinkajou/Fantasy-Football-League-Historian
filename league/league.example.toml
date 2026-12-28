@@ -6,8 +6,8 @@ name = "My League"
 platform = "espn"           # or "sleeper"
 id = 123456                 # ESPN: the number after leagueId= in your league's web address
                             # Sleeper: the long number after /leagues/ in the address, in quotes. Any season's works.
-first_season = 2021         # Sleeper leagues can leave these two out to get every season
-last_season = 2026
+first_season = 2021         # Sleeper leagues can leave this out to get every season
+# last_season = 2025        # only if the league has ended. Without it, new seasons are added on their own.
 # established = 2015        # if the league is older than its first season here
 # tagline = "League stats and history."
 # footer = "A line for the bottom of every page."

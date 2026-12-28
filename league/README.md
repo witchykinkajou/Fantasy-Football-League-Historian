@@ -2,7 +2,7 @@
 
 Everything that belongs to your league goes here, and nothing else in the project needs to change:
 
-- `league.toml`: your settings. Copy `league.example.toml` to start.
+- `league.toml`: your settings. The setup form makes it, and `league.example.toml` explains everything you can add.
 - `stats.json`: your league's numbers, written by `scripts/stats.py`.
 - `photos/`: one picture per manager, named after them, like `Sam.jpg` or `Sam and Alex.heic`. Capital letters don't
   matter. JPG, PNG, HEIC and WebP work. A manager without a photo gets their initials.
