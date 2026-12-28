@@ -28,6 +28,11 @@ LEAGUES = {
     "twenty teams, six in the playoffs": ["--teams", "20", "--first", "2024", "--playoffs", "6"],
     "superflex": ["--teams", "12", "--shape", "superflex", "--first", "2023"],
     "every page hidden, everything else set": ["--first", "2024"],
+    "chopped, nine weeks in": ["--first", "2024", "--teams", "16", "--chopped", "--through", "9"],
+    "chopped, finished": ["--first", "2024", "--teams", "16", "--chopped", "--through", "99"],
+    "chopped, first season, week 1 done": ["--first", "2026", "--teams", "12", "--chopped", "--through", "1"],
+    "chopped this year only": ["--first", "2023", "--teams", "12", "--through", "6", "--chopped", "2026"],
+    "chopped once, long ago": ["--first", "2022", "--teams", "12", "--chopped", "2023"],
     "defensive players": ["--teams", "12", "--shape", "defense", "--first", "2023", "--playoffs", "6"],
 }
 SETTINGS = '[league]\nname = "Test </script> & League"\nplatform = "demo"\ntagline = "\\"Quotes\\" & <b>tags</b>"\n'
@@ -55,7 +60,7 @@ story = "Bad trade."
 champion = "{name} has the belt"
 [pages]
 press_box = true
-hide = ["season", "years", "all", "wall", "swap", "goat", "radar", "playoffs", "draft", "waivers", "luck", "rivals", "deals", "managers"]
+hide = ["season", "years", "all", "chop", "wall", "swap", "goat", "radar", "playoffs", "draft", "waivers", "luck", "rivals", "deals", "managers"]
 [lore]
 text = "Once upon a time."
 punishments = {2024 = "Wore the hat"}
@@ -105,6 +110,19 @@ def try_extras(page, tab, width):
             page.click("#extra button")
             if page.inner_text("#extra") == before:
                 problems.append("the sidebar has no other story to tell")
+    if page.locator("section.on .chopped").count():
+        # One tile for every score, and the arrow keys read them
+        tiles = page.evaluate("""() => { const c = window.STATS.seasons.find(s => s.y === (+location.hash.split("/")[1] || window.STATS.seasons.at(-1).y)).chop;
+            return Object.values(c.scores).flat().filter(p => p !== null).length }""")
+        if page.locator("section.on .chopped rect").count() != tiles:
+            problems.append(f"{tab} doesn't have one tile per score")
+        page.mouse.move(0, 0)  # resting on a tile would pick it
+        before = page.inner_text("section.on .tell")
+        page.locator("section.on .chopped").press("ArrowUp")
+        if page.inner_text("section.on .tell") == before:
+            problems.append(f"{tab} doesn't answer the arrow keys")
+    if page.evaluate("window.STATS.games.length === 0") and "0-0" in page.inner_text("main"):
+        problems.append(f"{tab} at {width} wide shows a 0-0 record in a league without games")
     if tab == "#swap":
         # With their own schedule, everyone keeps the record their head-to-head games gave them
         wrong = page.evaluate("""() => { const y = +document.querySelector("#sy").value, won = {};
@@ -154,7 +172,7 @@ def look(browser, dist, least):
         # Every page, then the first and last manager and season
         extra = [links(f"{where} a") for where in ("#pins", "#yearbar") if page.locator(where).get_attribute("hidden") is None]
         for tab in pages + [x for some in extra for x in dict.fromkeys((some[0], some[-1]))]:
-            page.evaluate("h => { location.hash = h }", tab)
+            page.evaluate("h => new Promise(done => { if (location.hash === h) return done(); addEventListener('hashchange', done, { once: true }); location.hash = h })", tab)
             page.wait_for_selector(f"#s-{tab[1:].split('/')[0]}.on")
             text = page.inner_text("body")
             problems += [f"{tab} at {width} wide shows {b}" for b in BROKEN if b in text]
@@ -178,7 +196,7 @@ def try_league(name, league, options):
             run(script, env)
         with sync_playwright() as p:
             browser = p.chromium.launch(executable_path=os.environ.get("CHROMIUM"))
-            return look(browser, league / "dist", 3 if full else 20)
+            return look(browser, league / "dist", 3 if full else 12 if "--chopped" in options else 20)
     except (AssertionError, Error) as e:
         return [str(e)]
 
