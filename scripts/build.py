@@ -16,6 +16,7 @@ import os
 import re
 import shutil
 import sys
+import tomllib
 from io import BytesIO
 from pathlib import Path
 
@@ -81,6 +82,34 @@ def readable(color):
     while contrast(color, (255, 255, 255)) < 2.95:
         color = tuple(int(c * 0.96) for c in color)
     return color
+
+
+def nudge(color, toward, on, least):
+    """Move a color toward another until it can be read on every one of these backgrounds."""
+    for step in range(101):
+        out = tuple(round(a + (b - a) * step / 100) for a, b in zip(color, toward))
+        if min(contrast(out, x) for x in on) >= least:
+            break
+    return out
+
+
+def themes(chosen):
+    """The themes visitors can pick from: their CSS and names, after checking the one the site starts with."""
+    found = tomllib.loads((ROOT / "site" / "themes.toml").read_text(encoding="utf-8"))
+    names = {"league": "League colors", **{key: t["name"] for key, t in found.items()}}
+    if chosen not in names:
+        raise Problem(f'There is no theme called "{chosen}". Under [colors], theme can be: {", ".join(names)}.')
+    white, black, css = (255, 255, 255), (0, 0, 0), []
+    for key, t in found.items():
+        sides = []
+        for shades, end in ((t["light"], black), (t["dark"], white)):
+            page, side, card, ink, soft, hot = map(rgb, shades)
+            ink = nudge(ink, end, (page, side, card), 5.5)
+            on_hot = max((ink, white, black), key=lambda c: (contrast(c, hot) >= 4.5, contrast(c, hot)))
+            sides.append((page, side, card, ink, nudge(soft, end, (page, side, card), 4.6), hot, on_hot, nudge(hot, end, (page, card), 3)))
+        css.append(f"[data-look={key}]{{--main:{as_hex(nudge(rgb(t['main']), black, (white,), 5))};" + "".join(
+            f"--{name}:light-dark({as_hex(a)},{as_hex(b)});" for name, a, b in zip(("bg", "side", "card", "ink", "soft", "hot", "on-hot", "hot-ink"), *sides)) + "}")
+    return "\n".join(css), names
 
 
 def as_hex(color):
@@ -237,6 +266,8 @@ def main():
     managers, first = stats["managers"], stats["seasons"][0]["y"]
     page = page_settings(config, managers)
     main_color, hot, on_hot = palette(config.get("colors", {}))
+    start = config.get("colors", {}).get("theme", "league")
+    theme_css, looks = themes(start)
     tagline = league.get("tagline", "League stats and history.")
     e = html.escape
 
@@ -255,7 +286,9 @@ def main():
     fill = {
         "name": e(league["name"]), "tagline": e(tagline), "subtitle": e(f"Est. {league.get('established', first)}. {tagline}"),
         "footer": e(league.get("footer", "")), "source": SOURCES.get(league.get("platform"), ""),
-        "main": as_hex(main_color),
+        "main": as_hex(main_color), "themes": theme_css, "look": start, "looks": json.dumps(list(looks)),
+        "cards": "".join(f'<button type="button" class="look" value="{key}"><span data-look="{key}"><span><i></i><i></i><i></i></span>'
+                         f'<span><i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i></span></span>{e(name)}</button>' for key, name in looks.items()),
         "colors": f"--main:{as_hex(main_color)};--hot:{as_hex(hot)};--on-hot:{as_hex(on_hot)};--hot-ink:light-dark({as_hex(readable(hot))},{as_hex(hot)});",
         # Link previews need a full address, so there is no picture until url is set
         "card": f'<meta property="og:url" content="{e(url)}/"><meta property="og:image" content="{e(url)}/card.png">'

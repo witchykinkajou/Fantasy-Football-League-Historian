@@ -1,0 +1,54 @@
+# Themes anyone can pick on the site, next to the league's own colors. The palettes come from themes made for Obsidian.
+# Only the colors are used, none of the code. Each links to the theme it follows, and all of those are MIT licensed.
+#
+# light and dark each list: page, sidebar, cards, text, quieter text, highlight.
+# main fills charts and buttons in both. scripts/build.py nudges any color that would be hard to read.
+
+[minimal]
+name = "Minimal"
+from = "https://github.com/kepano/obsidian-minimal"
+main = "#4d6b78"
+light = ["#ffffff", "#f3f3f3", "#f5f5f5", "#222222", "#6b6b6b", "#d5763f"]
+dark = ["#262626", "#1f1f1f", "#303030", "#dadada", "#a6a6a6", "#e9973f"]
+
+[things]
+name = "Things"
+from = "https://github.com/colineckert/obsidian-things"
+main = "#086ddd"
+light = ["#ffffff", "#ebedf0", "#f6f7f8", "#222222", "#5a5a5a", "#e5b567"]
+dark = ["#1c2127", "#181c20", "#282c34", "#dadada", "#a5a9ae", "#e5b567"]
+
+[catppuccin]
+name = "Catppuccin"
+from = "https://github.com/catppuccin/obsidian"
+main = "#8839ef"
+light = ["#eff1f5", "#dce0e8", "#e6e9ef", "#4c4f69", "#5c5f77", "#fe640b"]
+dark = ["#1e1e2e", "#11111b", "#313244", "#cdd6f4", "#a6adc8", "#fab387"]
+
+[rose-pine]
+name = "Rosé Pine"
+from = "https://github.com/sspaeti/obsidian_rose_pine"
+main = "#286983"
+light = ["#faf4ed", "#f2e9e1", "#f4ede8", "#575279", "#797593", "#ea9d34"]
+dark = ["#191724", "#1f1d2e", "#26233a", "#e0def4", "#908caa", "#f6c177"]
+
+[everforest]
+name = "Everforest"
+from = "https://github.com/0xglitchbyte/obsidian_everforest"
+main = "#569d79"
+light = ["#fdf6e3", "#edead5", "#f3efda", "#5c6a72", "#879686", "#f57d26"]
+dark = ["#2f383e", "#272f34", "#374247", "#d3c6aa", "#9aa79d", "#dbbc7f"]
+
+[flexoki]
+name = "Flexoki"
+from = "https://github.com/kepano/flexoki-obsidian"
+main = "#24837b"
+light = ["#fffcf0", "#e6e4d9", "#f2f0e5", "#100f0f", "#6f6e69", "#da702c"]
+dark = ["#100f0f", "#1c1b1a", "#282726", "#cecdc3", "#878580", "#da702c"]
+
+[tokyo-night]
+name = "Tokyo Night"
+from = "https://github.com/tcmmichaelb139/obsidian-tokyonight"
+main = "#34548a"
+light = ["#dcdee2", "#cbccd1", "#d5d6db", "#343b58", "#565a6e", "#965027"]
+dark = ["#1a1b26", "#16161e", "#292e42", "#c0caf5", "#a9b1d6", "#ff9e64"]
