@@ -6,18 +6,25 @@ name = "My League"
 platform = "espn"           # or "sleeper"
 id = 123456                 # ESPN: the number after leagueId= in your league's web address
                             # Sleeper: the long number after /leagues/ in the address, in quotes. Any season's works.
-first_season = 2021         # Sleeper leagues can leave these two out to get every season
-last_season = 2026
+first_season = 2021         # Sleeper leagues can leave this out to get every season
+# last_season = 2025        # only if the league has ended. Without it, new seasons are added on their own.
 # established = 2015        # if the league is older than its first season here
 # tagline = "League stats and history."
 # footer = "A line for the bottom of every page."
 # url = "https://your-site.workers.dev"   # turns on the picture shown when someone shares the link
+# pictures = "profile"       # Sleeper leagues: "profile" or "team" pictures for the managers, or "none"
 # commissioner = "Sam"      # who runs the press box
 
 # Two colors. If the primary is too light for white text, the site uses a darker shade.
 [colors]
 primary = "#12372a"
 accent = "#f2b134"
+
+# Every manager gets a color automatically. To pick one, add a line here with the name the site shows.
+# Colors too light for white text are darkened.
+[colors.managers]
+# Sam = "#1f4fb0"
+# "Alex & Jo" = "#9c2216"
 
 # Names come from the platform. Use these to change one, or when a team changed hands.
 # "team" is the team number. "from" and "through" are optional seasons.
@@ -60,18 +67,18 @@ rule = "worst_record"
 # called = "Sammy"          # optional, shown instead of the first name
 # story = "It started with a bad trade."
 
-# Reword page headlines: leaders, years, all, radar, playoffs, rivals, managers, lore, champion
+# Reword page headlines: leaders, years, all, chop, wall, swap, goat, radar, playoffs, rivals, managers, lore, champion
 # [headlines]
 # champion = "{name} has the belt"
 # rivals = "Bad blood"
 #
-# Reword intros: all, rivals
+# Reword intros: all, chop, rivals
 # [intros]
 # rivals = "Do not seat these people together."
 
 [pages]
 press_box = false           # posts from league members. Needs a passphrase, see the README.
-hide = []                   # any of: years, all, radar, playoffs, draft, waivers, luck, rivals, deals, managers, lore
+hide = []                   # any of: season, years, all, chop, wall, swap, goat, radar, playoffs, draft, waivers, luck, rivals, deals, managers, lore
 
 # The lore page stays hidden until something is here.
 # [lore]

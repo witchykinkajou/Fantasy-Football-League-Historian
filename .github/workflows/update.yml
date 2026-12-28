@@ -1,0 +1,36 @@
+# Keeps the site current. Runs every Tuesday and Thursday in the season (Thursday picks up stat corrections),
+# and whenever league.toml changes. To run it now: Actions tab, "2. Update my league", Run workflow.
+name: 2. Update my league
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 12 * 1,9-12 2,4"
+  push:
+    branches: [main]
+    paths: [league/league.toml]
+permissions:
+  contents: write
+concurrency: league
+jobs:
+  update:
+    if: github.repository != 'witchykinkajou/Fantasy-Football-League-Historian'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: See if the league is set up
+        id: league
+        run: |
+          if [ -f league/league.toml ]; then echo "ready=yes" >> "$GITHUB_OUTPUT"
+          else echo 'Nothing to update yet. Run "1. Set up my league" first.' >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: astral-sh/setup-uv@v6
+        if: steps.league.outputs.ready
+      - name: Download, check and build
+        if: steps.league.outputs.ready
+        env:
+          ESPN_S2: ${{ secrets.ESPN_S2 }}
+          SWID: ${{ secrets.SWID }}
+        run: uv run scripts/update.py
+      - name: Save to this copy
+        if: steps.league.outputs.ready
+        run: sh scripts/save.sh "Update the league"

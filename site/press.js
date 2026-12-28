@@ -1,15 +1,17 @@
 // The press box: reading, writing and approving league posts.
 // Everything a person typed goes through esc() before it reaches the page.
 window.PRESS=({L,S,esc,$,av})=>{
-const EDITOR=L.commissioner,Y=S.seasons.map(s=>s.y),thisY=Y.at(-1),lastW=y=>Math.max(...S.games.filter(g=>g.y===y).map(g=>g.w));
+const EDITOR=L.commissioner,Y=S.seasons.map(s=>s.y),thisY=Y.at(-1),chop=y=>S.seasons.find(s=>s.y===y)?.chop,lastW=y=>chop(y)?.weeks.at(-1)??Math.max(...S.games.filter(g=>g.y===y).map(g=>g.w));
 const team=y=>S.rows.filter(r=>r.y===y).sort((a,b)=>a.seed-b.seed).map(r=>r.m),writers=S.managers.flatMap(m=>m.split(' & ')).sort();
+// In a chopped league, only the teams that made it through that week get ranked
+const alive=(y,w)=>team(y).filter(m=>!chop(y)?.out.some(o=>o.m===m&&o.w<=w));
 const GRADES=['A+','A','A-','B+','B','B-','C+','C','C-','D+','D','D-','F'];
 const AWARDS=['Manager of the year','Best draft pick','Worst draft pick','Pickup of the year','Trade of the year','Robbery of the year','Worst start or sit','Choke of the year','Luckiest manager','Loudest for no reason'];
 const T={
   power:{n:'Power rankings',d:'Rank every team and explain yourself.',week:1,title:o=>`Week ${o.w} power rankings`,intro:'Set the scene',list:'The rankings',
-    items:o=>{const p=last('power',o.y);return(p?p.items.map(i=>i.k).filter(m=>team(o.y).includes(m)):team(o.y)).map(k=>({k,g:'',t:''}))}},
+    items:o=>{const p=last('power',o.y);return(p?p.items.map(i=>i.k).filter(m=>alive(o.y,o.w).includes(m)):alive(o.y,o.w)).map(k=>({k,g:'',t:''}))}},
   recap:{n:'Week recap',d:'Scores fill in by themselves. You add the commentary.',week:1,title:o=>`Week ${o.w} recap`,intro:'How the week went',list:'The games',
-    items:o=>[...S.games.filter(g=>g.y===o.y&&g.w===o.w).map(g=>({k:g.a+'|'+g.b,g:'',t:''})),{k:'Game ball',g:'',t:''},{k:'Dud of the week',g:'',t:''}]},
+    items:o=>[...S.games.filter(g=>g.y===o.y&&g.w===o.w).map(g=>({k:g.a+'|'+g.b,g:'',t:''})),...(chop(o.y)?.out||[]).filter(x=>x.w===o.w).map((x,n)=>({k:`${n?'Also chopped':'Chopped'} in week ${o.w}`,g:x.m,t:''})),{k:'Game ball',g:'',t:''},{k:'Dud of the week',g:'',t:''}]},
   draft:{n:'Draft recap',d:'Hand out grades nobody asked for.',title:o=>`${o.y} draft grades`,intro:'How draft night went',list:'The grades',items:o=>team(o.y).map(k=>({k,g:'',t:''}))},
   wrap:{n:'Season wrap-up',d:'End of year awards. Skip any you like.',title:o=>`The ${o.y} season awards`,intro:'The season in a few lines',list:'The awards',items:()=>[...AWARDS,'',''].map(k=>({k,g:'',t:''}))},
   trade:{n:'Trade court',d:'Two sides, one verdict.',week:1,title:()=>'Trade court is in session',intro:'What happened',list:'The deal',items:()=>[{k:'',g:'',t:''},{k:'',g:'',t:''},{k:'Verdict',g:'',t:''}]},
@@ -70,7 +72,7 @@ const form=()=>{const t=T[D.type];
   <p class="acts"><button type="button" class="btn alt" data-do="look">Preview</button>${editing?'<button type="button" class="btn" data-do="save">Save changes</button>':editor?'<button type="button" class="btn" data-do="live">Put it live</button>':'<button type="button" class="btn" data-do="send">Send it in</button>'}</p></form><div id="look"></div>`};
 const writePage=async()=>{await load();if(!editing&&!(D&&T[D.type])){const s=store.get();D=s&&T[s.type]&&Array.isArray(s.items)?s:fresh('power',editor?EDITOR:'')}if(editor&&!D.by)D.by=EDITOR;form()};
 const say=m=>{const e=$('#msg');if(e){e.textContent=m;e.scrollIntoView({block:'nearest'})}};
-const parse=text=>{const names=team(D.y),alias={};for(const m of names)for(const a of [m,m.replace(' & ',' and '),...m.split(' & '),...(L.nicknames[m]||[])])alias[a.toLowerCase()]=m;
+const parse=text=>{const names=D.items.map(i=>i.k),alias={};for(const m of names)for(const a of [m,m.replace(' & ',' and '),...m.split(' & '),...(L.nicknames[m]||[])])alias[a.toLowerCase()]=m;
   const keys=Object.keys(alias).sort((a,b)=>b.length-a.length),got=[];
   for(const line of text.split('\n')){const s=line.replace(/^[\s#*•-]*\d*\s*[.):-]?\s*/,''),k=keys.find(k=>s.toLowerCase().startsWith(k)&&!/[a-z]/i.test(s[k.length]||''));
     if(k&&!got.some(g=>g.k===alias[k]))got.push({k:alias[k],g:'',t:s.slice(k.length).replace(/^[\s:.,()–\u2014-]+/,'').slice(0,800)});else if(got.length&&s.trim()&&!k)got.at(-1).t=(got.at(-1).t+' '+s.trim()).trim().slice(0,800)}

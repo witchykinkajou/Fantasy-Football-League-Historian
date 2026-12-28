@@ -8,9 +8,11 @@ from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from functools import cache
 
-from league import Problem
+from league import Problem, account
 
 API = "https://api.sleeper.app/v1"
+PICTURES = "https://sleepercdn.com/"
+BIGGEST = 10_000_000  # bytes
 SLOTS = {"QB": 0, "RB": 2, "WR": 4, "TE": 6, "FLEX": 23, "SUPER_FLEX": 7, "REC_FLEX": 5, "WRRB_FLEX": 3, "K": 17,
          "DEF": 16, "DL": 11, "LB": 10, "DB": 14, "IDP_FLEX": 15}
 NOT_LINEUP = {"BN", "IR", "TAXI"}
@@ -38,6 +40,41 @@ def web(path):
     if r.status_code != 200:
         raise Problem(f"Sleeper answered HTTP {r.status_code}.")
     return r.json()
+
+
+def picture(url):
+    """An image from Sleeper, or None. Team pictures are links people can set, so only Sleeper's own site is trusted."""
+    if not url.startswith(PICTURES):
+        return None
+    import requests
+    try:
+        with connection().get(url, timeout=30, stream=True, allow_redirects=False) as r:
+            data = b""
+            for part in r.iter_content(65536) if r.status_code == 200 else ():
+                data += part
+                if len(data) > BIGGEST:
+                    return None
+    except (requests.RequestException, OSError):
+        return None
+    return data or None
+
+
+def save_pictures(raw, members, fetch):
+    """Each person's profile and team picture, filed under a stand-in for their account"""
+    folder, wanted = raw / "pictures", {}
+    for m in members.values():
+        profile = f"{PICTURES}avatars/{m['avatar']}" if m.get("avatar") else None
+        for kind, url in (("profile", profile), ("team", m.get("teamAvatar"))):
+            wanted[folder / f"{account(m['id'])}-{kind}"] = url
+    folder.mkdir(parents=True, exist_ok=True)
+    with ThreadPoolExecutor(6) as pool:
+        found = list(pool.map(lambda url: fetch(url) if url else None, wanted.values()))
+    for (path, url), data in zip(wanted.items(), found):
+        if data:
+            path.write_bytes(data)
+        elif not url:
+            path.unlink(missing_ok=True)  # taken down since the last download
+    print(f"Pictures: saved {sum(map(bool, found))} of {sum(map(bool, wanted.values()))}")
 
 
 def weekly(get, path, weeks):
@@ -319,6 +356,7 @@ class Season:
         save("players", {"players": [{"id": p, "player": {**self.player(p), "stats": [
             {"seasonId": self.year, "scoringPeriodId": 0, "statSourceId": 0, "statSplitTypeId": 0, "appliedTotal": round(pts, 2)}]}}
             for p, pts in totals.items()]})
+        self.members = {u["user_id"]: {"id": u["user_id"], "avatar": u.get("avatar"), "teamAvatar": (u.get("metadata") or {}).get("avatar")} for u in users}
         return moves
 
     def labels(self, holders):
@@ -326,11 +364,11 @@ class Season:
         return {(self.owner(team), p): kind for p, (team, kind) in holders.items()}
 
 
-def download(league_id, raw, first=0, last=9999, get=web):
+def download(league_id, raw, first=0, last=9999, get=web, fetch=picture):
     found = seasons(get, league_id)
     if not found:
         raise Problem("That Sleeper league hasn't played a game yet.")
-    people, before = get("/players/nfl") or {}, {}
+    people, before, members = get("/players/nfl") or {}, {}, {}
     for league in found:
         if not first <= int(league["season"]) <= last:
             continue
@@ -343,4 +381,6 @@ def download(league_id, raw, first=0, last=9999, get=web):
         moves = season.save(lambda name, data: (out / f"{name}.json").write_text(json.dumps(data)))
         _, holders, _ = season.replay(moves)
         before = season.labels(holders)
+        members |= season.members
         print(f"{season.year}: saved weeks 1 to {season.last}")
+    save_pictures(raw, members, fetch)

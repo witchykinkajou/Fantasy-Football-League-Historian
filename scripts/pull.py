@@ -10,7 +10,7 @@ uv run scripts/pull.py 2026       just that season
 import sys
 
 import sleeper
-from espn import RAW, fetch, load_cookies
+from espn import RAW, Missing, current_season, fetch, load_cookies
 from league import ROOT, Problem, settings
 
 
@@ -19,8 +19,15 @@ def pull_espn(league, only):
 
     def get(season, *rest):
         return fetch(league["id"], season, cookies, *rest)
-    for season in only or range(league["first_season"], league["last_season"] + 1):
-        info = get(season, ["mTeam", "mSettings", "mStandings", "mMatchupScore", "mDraftDetail", "mStatus"], None, "league")
+    last_season = league.get("last_season", current_season())
+    for season in only or range(league["first_season"], last_season + 1):
+        try:
+            info = get(season, ["mTeam", "mSettings", "mStandings", "mMatchupScore", "mDraftDetail", "mStatus"], None, "league")
+        except Missing:
+            if only or "last_season" in league or season != last_season or season == league["first_season"]:
+                raise
+            print(f"{season}: skipped, the league hasn't been renewed yet")
+            continue
         get(season, ["mRoster"], None, "latest")
         # Every NFL player's season total, to rank draft picks at their position.
         get(season, ["kona_player_info"], None, "players", {"players": {

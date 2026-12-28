@@ -303,7 +303,7 @@ def main():
     ap.add_argument("--last", type=int, default=2026)
     ap.add_argument("--shape", choices=SHAPES, default="standard")
     ap.add_argument("--playoffs", type=int, choices=(4, 6), default=4)
-    ap.add_argument("--chopped", action="store_true", help="no games: the lowest score goes home each week")
+    ap.add_argument("--chopped", type=int, nargs="*", metavar="YEAR", help="no games: the lowest score goes home each week. Every season unless years are given")
     ap.add_argument("--through", type=int, default=15, help="last finished week of the newest season")
     ap.add_argument("--seed", type=int, default=11)
     o = ap.parse_args()
@@ -317,7 +317,8 @@ def main():
                 owners[rng.randrange(o.teams)] = spare.pop(0)
         out = RAW / str(year)
         out.mkdir(parents=True)
-        season = Season(rng, year, list(owners), o.shape, 14, o.playoffs, o.through if year == o.last else 99, skills, o.chopped)
+        season = Season(rng, year, list(owners), o.shape, 14, o.playoffs, o.through if year == o.last else 99, skills,
+                        o.chopped is not None and (not o.chopped or year in o.chopped))
         season.play(lambda name, data: (out / f"{name}.json").write_text(json.dumps(data)))
     print(f"Made up {o.teams} teams, {o.first} to {o.last}, in {RAW}")
 

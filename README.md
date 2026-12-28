@@ -1,67 +1,85 @@
 # Fantasy Football League Historian
 
-Turn your fantasy football league into its own history website: champions, all-time standings, a skill radar for every
-manager, draft steals and busts, waiver pickups, luck, rivalries, trades and career pages.
+Turn your fantasy football league into its own history website: champions, all-time standings, every score week by
+week, schedule swaps, GOAT sliders, a skill radar for every manager, draft steals and busts, waiver pickups, luck, rivalries, trades and career pages.
 
 Each league runs its own copy, free, on its own Cloudflare account. Nobody else holds your league's data or logins.
 
-> **Early version.** It works with ESPN and Sleeper leagues, and setup still uses the command line. A browser-only setup and
-> automatic weekly updates are next.
+> **Early version.** It works with ESPN and Sleeper leagues, and setup happens in your browser.
 
-## Try the demo
+## Add your league
 
-You need [uv](https://docs.astral.sh/uv/). The demo league is made up, down to the players.
+You need a free [GitHub](https://github.com/signup) account and a free [Cloudflare](https://dash.cloudflare.com/sign-up)
+account. Everything happens in your browser.
+
+**1. Make your copy.** At the top of this page, choose **Use this template**, then **Create a new repository**. Name it
+`league-history` and choose **Private**, because it will hold your league's names.
+
+**2. Private ESPN leagues only: add your login.** Skip this for Sleeper, or if anyone can view your ESPN league.
+On a computer, sign in at espn.com and find the cookies named `espn_s2` and `SWID`. In Chrome, right-click the page and
+choose Inspect, then Application, Cookies, `https://www.espn.com`. In your copy on GitHub, open **Settings**, **Secrets
+and variables**, **Actions**, and add two repository secrets named `ESPN_S2` and `SWID`. Treat them like a password.
+GitHub keeps them hidden, and they are only sent to ESPN.
+
+**3. Fill in the form.** In your copy, open the **Actions** tab, choose **1. Set up my league**, then **Run workflow**.
+Pick your platform and paste your league's ID or web address. It takes a few minutes. Open the finished run to see what it
+found. ❌ means nothing was saved, and it says why.
+
+**4. Put it online.** In [Cloudflare](https://dash.cloudflare.com/?to=/:account/workers-and-pages), choose **Create
+application**, then **GitHub**, and pick your copy. Check that the project name is `league-history`, leave the other boxes
+as they are, and choose **Save and Deploy**. You get an address ending in `workers.dev` to share with your league.
+
+The site asks search engines not to list it, but anyone with the link can open it.
+
+### After that
+
+- **New scores show up on their own** every Tuesday and Thursday from September to January. A new season is added once your
+  league starts playing it. To update right away, run **2. Update my league** in the Actions tab.
+- **Change names, colors, rivalries and more** by editing `league/league.toml` on GitHub with the pencil button. Saving it
+  updates the site. `league/league.example.toml` explains every setting.
+- **Add photos** by uploading them to `league/photos/`. `league/README.md` says how to name them.
+- **Get a picture in link previews** by running step 3 again with your site's address filled in. The rest stays as it was.
+- **If an update fails,** GitHub emails you and the site stays as it was. For a private ESPN league, the usual reason is an
+  expired login, so repeat step 2.
+- **If you made your copy public,** GitHub turns off the weekly updates after 60 days without a change. Turn them back on
+  in the Actions tab.
+
+**On Sleeper:** redraft, keeper, dynasty and chopped (guillotine) leagues work, including ones that also play the weekly
+median. In a dynasty league, rookie drafts are judged against the other players drafted. A chopped league can add its own
+house rules, such as 100 points when a quarterback makes a tackle. Names start out as Sleeper usernames, and managers get
+their Sleeper profile pictures. Sleeper sometimes rescores old games without updating its standings, so `check.py` may
+note small differences. Sleeper's data is free for non-commercial use only.
+
+### The press box
+
+An optional page where anyone in the league can send in power rankings, recaps and trash talk, and an editor approves
+them. To turn it on:
+
+1. In Cloudflare, under **Storage & databases**, open **D1** and create a database named `league-history-posts`. In its
+   **Console**, paste in everything from `migrations/0001_posts.sql` and run it. Copy the database's ID.
+2. In your copy on GitHub, edit `wrangler.jsonc`: take the slashes off the last two lines and paste in the ID.
+3. In `league/league.toml`, add `[pages]` on its own line at the end, then `press_box = true` below it.
+4. In Cloudflare, open the project's **Settings**, then **Variables and Secrets**, and add a secret named `ADMIN_KEY`. It's
+   the editor's passphrase, so use 12 characters or more.
+
+## On your own computer
+
+You need [uv](https://docs.astral.sh/uv/). This builds the demo league, which is made up, down to the players. Then open
+`dist/index.html`.
 
 ```
 uv run scripts/build.py
 ```
 
-Then open `dist/index.html`.
-
-## Add your league
-
-1. Make your own **private** copy of this project.
-2. Copy `league/league.example.toml` to `league/league.toml`, then fill in your league's name, platform and ID.
-   ESPN leagues also need their seasons (2018 or later). Sleeper finds every season from one ID.
-3. Sleeper leagues skip this step. If your ESPN league is private, copy `.env.example` to `.env` and paste in your `espn_s2` and `SWID` cookies from
-   espn.com. Treat them like a password. They are only sent to ESPN, and git ignores the file.
-4. Run these in order:
+For your own league, copy `league/league.example.toml` to `league/league.toml` and fill it in. A private ESPN league also
+needs `.env.example` copied to `.env`, with the two cookies from step 2. Git ignores that file. Then:
 
 ```
-uv run scripts/pull.py      # download every season
-uv run scripts/check.py     # compare the numbers with the platform's own standings
-uv run scripts/stats.py     # work out the stats
-uv run scripts/build.py     # put the site together in dist/
+uv run scripts/update.py    # download, check, work out the stats and build
+npx wrangler deploy         # put it online, with Node.js installed
 ```
 
-5. Open `dist/index.html` and check the names. Fix any under `[[managers]]`, then run the last two again.
-
-Everything you can change is explained in `league/league.example.toml`.
-
-**On Sleeper:** redraft, keeper, dynasty and chopped (guillotine) leagues work, including ones that also play the weekly
-median. In a dynasty league, rookie drafts are judged against the other players drafted. Names
-start out as Sleeper usernames. Sleeper sometimes rescores old games without updating its standings, so `check.py` may note small differences. A chopped league can add its own
-house rules, such as 100 points when a quarterback makes a tackle. Sleeper's data is free for non-commercial use only.
-
-## Put it online
-
-With a free Cloudflare account and [Node.js](https://nodejs.org):
-
-```
-npx wrangler deploy
-```
-
-The site asks search engines not to list it, but anyone with the link can open it.
-
-### The press box
-
-An optional page where anyone in the league can send in power rankings, recaps and trash talk, and an editor approves
-them. To turn it on, set `press_box = true`, deploy, then run:
-
-```
-npx wrangler d1 migrations apply DB --remote
-npx wrangler secret put ADMIN_KEY      # the editor's passphrase, 12 characters or more
-```
+`update.py` runs `pull.py`, `check.py`, `stats.py` and `build.py` in order, and each also runs alone.
 
 ## How it fits together
 
@@ -72,9 +90,10 @@ npx wrangler secret put ADMIN_KEY      # the editor's passphrase, 12 characters 
 | `site/` | The pages |
 | `scripts/` | Download, check, work out stats, build. `demo.py` makes up a league |
 | `src/`, `migrations/` | The press box |
+| `.github/workflows/` | The setup form, the weekly update, and this project's own tests |
 | `tests/` | Made-up leagues of many shapes, run through everything |
 
-Run the tests with `uv run tests/test_leagues.py` and `uv run tests/test_sleeper.py`.
+Run the tests with `uv run tests/test_leagues.py`, `uv run tests/test_sleeper.py` and `uv run tests/test_setup.py`.
 
 Not connected with or endorsed by ESPN or Sleeper.
 

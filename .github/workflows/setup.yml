@@ -1,0 +1,58 @@
+# The form that sets up a league: Actions tab, "1. Set up my league", Run workflow.
+name: 1. Set up my league
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Where is your league?
+        type: choice
+        options: [Sleeper, ESPN]
+        required: true
+      league_id:
+        description: League ID, or your league's web address
+        required: true
+      league_name:
+        description: League name (leave empty to use the one on Sleeper or ESPN)
+      first_season:
+        description: ESPN only. First season to include, 2018 or later (leave empty for all of them)
+      site_url:
+        description: Your site's address, once it's online. Turns on the picture in link previews.
+      public_ok:
+        description: My copy on GitHub is public, and I'm fine with anyone reading my league's names
+        type: boolean
+        default: false
+permissions:
+  contents: write
+concurrency: league
+jobs:
+  setup:
+    if: github.repository != 'witchykinkajou/Fantasy-Football-League-Historian'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Make sure this copy is private
+        if: ${{ !github.event.repository.private && !inputs.public_ok }}
+        run: |
+          echo "❌ Your copy of this project is public, so your league's names would be too. Make it private under Settings, or tick the last box on the form." >> "$GITHUB_STEP_SUMMARY"
+          exit 1
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Save the answers
+        env:
+          PLATFORM: ${{ inputs.platform }}
+          LEAGUE_ID: ${{ inputs.league_id }}
+          LEAGUE_NAME: ${{ inputs.league_name }}
+          FIRST_SEASON: ${{ inputs.first_season }}
+          SITE_URL: ${{ inputs.site_url }}
+          ESPN_S2: ${{ secrets.ESPN_S2 }}
+          SWID: ${{ secrets.SWID }}
+        run: |
+          uv run scripts/setup.py 2> problem.txt || { cat problem.txt; echo "❌ $(tail -1 problem.txt)" >> "$GITHUB_STEP_SUMMARY"; exit 1; }
+          rm problem.txt
+      - name: Download, check and build
+        env:
+          ESPN_S2: ${{ secrets.ESPN_S2 }}
+          SWID: ${{ secrets.SWID }}
+        run: uv run scripts/update.py
+      - name: Save to this copy
+        run: sh scripts/save.sh "Set up the league"
