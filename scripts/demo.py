@@ -59,11 +59,15 @@ def stat(season, week, total, line):
 
 
 class Season:
-    def __init__(self, rng, year, owners, shape, regular, playoff_teams, through, skills):
+    def __init__(self, rng, year, owners, shape, regular, playoff_teams, through, skills, chopped=False):
         self.rng, self.year, self.owners, self.slots, self.skills = rng, year, owners, SHAPES[shape], skills
         self.teams = list(range(1, len(owners) + 1))
         self.regular, self.playoff_teams, self.through = regular, playoff_teams, through
         self.end = regular + (3 if playoff_teams > 4 else 2)
+        self.chopped = dict.fromkeys(self.teams) if chopped else {}  # {team: the week it went out}
+        if chopped:
+            self.end = self.regular = min(17, len(owners) - 1)
+            self.playoff_teams = 0
         self.log, self.moves, self.counts = [], Counter(), {t: Counter() for t in self.teams}
         self.roster, self.how, self.schedule, self.picks = {t: [] for t in self.teams}, {}, [], []
         self.players()
@@ -128,6 +132,8 @@ class Season:
     def add_drop(self, week):
         held = {p for r in self.roster.values() for p in r}
         for t in self.teams:
+            if self.chopped.get(t):
+                continue
             if self.rng.random() > 0.25 + 0.05 * (self.owners[t - 1] % 8):
                 continue
             seen = {p: x["skill"] * 0.8 + x["hype"] * 0.2 for p, x in self.pool.items()}
@@ -156,6 +162,16 @@ class Season:
             self.counts[new]["trades"] += 1
         self.note("TRADE_ACCEPT", week, [{"playerId": x, "type": "TRADE", "fromTeamId": a, "toTeamId": b},
                                          {"playerId": y, "type": "TRADE", "fromTeamId": b, "toTeamId": a}])
+
+    def chop(self, week, score):
+        """The lowest score goes home, and everyone on that team can be picked up."""
+        out = min((t for t in self.teams if not self.chopped[t]), key=score.get)
+        self.chopped[out] = week
+        self.note("CHOPPED", week, [{"playerId": p, "type": "DROP", "fromTeamId": out, "toTeamId": 0} for p in self.roster[out]])
+        for p in self.roster[out]:
+            self.how.pop(p)
+        self.roster[out] = []
+        return out
 
     def lineup(self, team):
         """[(player, slot)], filling the pickiest slots first with the best player who fits."""
@@ -192,7 +208,7 @@ class Season:
             if week <= last:
                 if week > 1:
                     self.add_drop(week)
-                    if self.rng.random() < 0.3 and week < self.regular:
+                    if self.rng.random() < 0.3 and week < self.regular and not self.chopped:
                         self.trade(week)
                 lineups = {t: self.lineup(t) for t in self.teams}
                 save(f"roster{week:02}", {"teams": [{"id": t, "roster": {"entries": [self.entry(p, s, week) for p, s in lineups[t]]}}
@@ -203,6 +219,19 @@ class Season:
                 seeds = sorted(self.teams, key=lambda t: (-wins[t]["wins"], -wins[t]["pointsFor"]))
                 alive = seeds[:self.playoff_teams]
                 losers = seeds[self.playoff_teams:]
+            if self.chopped:
+                if week > last:
+                    break
+                done = week <= self.through
+                for t in (t for t in self.teams if not self.chopped[t]):
+                    self.schedule.append({"id": len(self.schedule), "matchupPeriodId": week, "home": self.side(t, week, score, done),
+                                          "playoffTierType": "NONE", "winner": "UNDECIDED"})
+                    wins[t]["pointsFor"] += score[t] if done else 0
+                if done:
+                    lineups[self.chop(week, score)] = []
+                    # Rewritten because the chop is part of this week's moves
+                    save(f"moves{week:02}", {"transactions": [m for m in self.log if m["scoringPeriodId"] == week]})
+                continue
             if week <= self.regular:
                 games = [(a, b, "NONE") for a, b in self.pairings(week)]
             elif week > self.through + 1 and live:
@@ -241,10 +270,14 @@ class Season:
             if live and week == last:
                 break
         seeds = seeds or sorted(self.teams, key=lambda t: (-wins[t]["wins"], -wins[t]["pointsFor"]))
+        if self.chopped:
+            seeds = sorted(self.teams, key=lambda t: (-(self.chopped[t] or 99), -wins[t]["pointsFor"]))
+            rank = {t: i for i, t in enumerate(seeds, 1) if self.chopped[t] or not live}
         slots = {str(k): n for k, n in self.slots.items()}
         save("league", {
+            "chopped": bool(self.chopped),
             "members": [{"id": f"{{demo-{o}}}", "displayName": MANAGERS[o], "firstName": MANAGERS[o], "lastName": "Demo"} for o in self.owners],
-            "teams": [{"id": t, "name": f"Team {t}", "primaryOwner": f"{{demo-{self.owners[t - 1]}}}", "playoffSeed": seeds.index(t) + 1,
+            "teams": [{"id": t, "name": f"Team {t}", "primaryOwner": f"{{demo-{self.owners[t - 1]}}}", "playoffSeed": seeds.index(t) + 1, "choppedWeek": self.chopped.get(t),
                        "rankCalculatedFinal": rank.get(t, 0), "transactionCounter": {k: self.counts[t][k] for k in ("acquisitions", "drops", "trades")},
                        "record": {"overall": {k: round(wins[t][k], 2) for k in ("wins", "losses", "ties", "pointsFor", "pointsAgainst")}}}
                       for t in self.teams],
@@ -270,6 +303,7 @@ def main():
     ap.add_argument("--last", type=int, default=2026)
     ap.add_argument("--shape", choices=SHAPES, default="standard")
     ap.add_argument("--playoffs", type=int, choices=(4, 6), default=4)
+    ap.add_argument("--chopped", action="store_true", help="no games: the lowest score goes home each week")
     ap.add_argument("--through", type=int, default=15, help="last finished week of the newest season")
     ap.add_argument("--seed", type=int, default=11)
     o = ap.parse_args()
@@ -283,7 +317,7 @@ def main():
                 owners[rng.randrange(o.teams)] = spare.pop(0)
         out = RAW / str(year)
         out.mkdir(parents=True)
-        season = Season(rng, year, list(owners), o.shape, 14, o.playoffs, o.through if year == o.last else 99, skills)
+        season = Season(rng, year, list(owners), o.shape, 14, o.playoffs, o.through if year == o.last else 99, skills, o.chopped)
         season.play(lambda name, data: (out / f"{name}.json").write_text(json.dumps(data)))
     print(f"Made up {o.teams} teams, {o.first} to {o.last}, in {RAW}")
 

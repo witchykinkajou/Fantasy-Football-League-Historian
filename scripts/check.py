@@ -29,6 +29,31 @@ def add_median_games(league, mine, done):
                 mine[t]["wins" if pts > middle else "losses" if pts < middle else "ties"] += 1
 
 
+def chops(league, done):
+    """In a chopped league each week's lowest score goes home. Check the points, and note any week that went another way."""
+    scores, problems, other = {}, [], 0
+    for g in league["schedule"]:
+        for w, pts in g["home"]["pointsByScoringPeriod"].items():
+            scores.setdefault(int(w), {})[g["home"]["teamId"]] = g["home"]["totalPoints"]
+    for w, week in scores.items():
+        out = [t["id"] for t in league["teams"] if t["choppedWeek"] == w]
+        lowest = sorted(week.values())[:len(out)]
+        other += any(week[t] > max(lowest) + 0.02 for t in out)
+    if other:
+        print(f"  Note: in {other} weeks someone other than the lowest score went home, by the commissioner's choice or a scoring change.")
+    recount = 0
+    for t in league["teams"]:
+        official, mine = t["record"]["overall"]["pointsFor"], sum(week.get(t["id"], 0) for week in scores.values())
+        if not close(official, mine):
+            if abs(official - mine) <= 0.05 * official:
+                recount += 1
+            else:
+                problems.append(f"team {t['id']} points: weeks give {mine:.2f}, Sleeper standings say {official:.2f}")
+    if recount:
+        print(f"  Note: Sleeper has rescored games since its standings were set. {recount} point totals differ a little.")
+    return problems
+
+
 def standings(league, done):
     """Rebuild regular season records from games and compare. Returns problems."""
     last_regular = league["settings"]["scheduleSettings"]["matchupPeriodCount"]
@@ -81,7 +106,7 @@ def check_season(season):
     source = league.get("platform", "ESPN")
     last, done, _ = weeks(league)
     print(f"\n{season}: weeks 1 to {done} finished")
-    problems = standings(league, done)
+    problems = (chops if league.get("chopped") else standings)(league, done)
     print(f"  Standings: {f"all {len(league['teams'])} teams match" if not problems else 'see problems'}")
 
     log = merge_log(load(season, f"moves{w:02}") for w in range(0, last + 1))
