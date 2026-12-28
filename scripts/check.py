@@ -12,7 +12,7 @@ from collections import Counter
 from statistics import median
 
 from espn import NOT_STARTING, compare_labels, load, merge_log, saved_seasons, week_points, weeks, who_had_whom
-from house import extras, house_rules
+from house import add_house_rules, extras, house_rules
 from league import Problem, settings
 
 
@@ -116,7 +116,10 @@ def check_season(season):
     extra = extras(season, league, done, house_rules(settings()))
     problems = chops(league, extra) if league.get("chopped") else standings(league, done)
     if extra:
-        print(f"  House rules: {len(extra)} extras, worth {sum(x['points'] for x in extra):g} points")
+        with_rules = load(season, "league")  # a second copy, so the checks here still see the platform's own scores
+        used, left_out = add_house_rules(season, with_rules, done, house_rules(settings()))
+        print(f"  House rules: {len(used)} extras, worth {sum(x['points'] for x in used):g} points. "
+              f"{sum(g.get('changed', False) for g in with_rules['schedule'])} results changed, {len(left_out)} extras left out")
     print(f"  Standings: {f"all {len(league['teams'])} teams match" if not problems else 'see problems'}")
 
     log = merge_log(load(season, f"moves{w:02}") for w in range(0, last + 1))

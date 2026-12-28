@@ -37,6 +37,9 @@ The site asks search engines not to list it, but anyone with the link can open i
   league starts playing it. To update right away, run **2. Update my league** in the Actions tab.
 - **Change names, colors, rivalries and more** by editing `league/league.toml` on GitHub with the pencil button. Saving it
   updates the site. `league/league.example.toml` explains every setting.
+- **Add your own house rules** in the same file. Any league can have them, such as 100 points when a quarterback makes a
+  tackle. The points go into the scores, and wins, records and the title follow. A playoff game before the last round keeps
+  its result, because the team that moved on is the one that played the next game.
 - **Add photos** by uploading them to `league/photos/`. `league/README.md` says how to name them.
 - **Get a picture in link previews** by running step 3 again with your site's address filled in. The rest stays as it was.
 - **If an update fails,** GitHub emails you and the site stays as it was. For a private ESPN league, the usual reason is an
@@ -45,10 +48,9 @@ The site asks search engines not to list it, but anyone with the link can open i
   in the Actions tab.
 
 **On Sleeper:** redraft, keeper, dynasty and chopped (guillotine) leagues work, including ones that also play the weekly
-median. In a dynasty league, rookie drafts are judged against the other players drafted. A chopped league can add its own
-house rules, such as 100 points when a quarterback makes a tackle. Names start out as Sleeper usernames, and managers get
-their Sleeper profile pictures. Sleeper sometimes rescores old games without updating its standings, so `check.py` may
-note small differences. Sleeper's data is free for non-commercial use only.
+median. In a dynasty league, rookie drafts are judged against the other players drafted. Names start out as Sleeper
+usernames, and managers get their Sleeper profile pictures. Sleeper sometimes rescores old games without updating its
+standings, so `check.py` may note small differences. Sleeper's data is free for non-commercial use only.
 
 ### The press box
 

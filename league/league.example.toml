@@ -49,7 +49,9 @@ rule = "worst_record"
 # [last_place.results]
 # 2025 = "Sam"
 
-# Chopped leagues only: extra points you give by hand because Sleeper can't score them. Only starters count.
+# House rules: extra points your league gives by hand because ESPN or Sleeper can't score them. Only starters count.
+# They're added to the scores, and wins, records and the title follow. Two things stay as they are: a score your
+# commissioner already changed, and a playoff game before the last round, because its winner is the one that moved on.
 # position: QB, RB, WR, TE or K
 # stat: tackle (solo only), pass_attempt, completion, pass_yard, pass_touchdown, carry, rush_yard, rush_touchdown, catch,
 #       catch_yard, catch_touchdown
