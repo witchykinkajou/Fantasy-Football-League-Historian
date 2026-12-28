@@ -1,4 +1,4 @@
-# Keeps the site current. Runs every Tuesday and Thursday in the season (Thursday picks up stat corrections),
+# Keeps the site current: gets the project's latest version, then new scores. Runs every Tuesday and Thursday in the season (Thursday picks up stat corrections),
 # and whenever league.toml changes. To run it now: Actions tab, "2. Update my league", Run workflow.
 name: 2. Update my league
 on:
@@ -25,6 +25,9 @@ jobs:
           else echo 'Nothing to update yet. Run "1. Set up my league" first.' >> "$GITHUB_STEP_SUMMARY"; fi
       - uses: astral-sh/setup-uv@v6
         if: steps.league.outputs.ready
+      - name: Get the latest version
+        if: steps.league.outputs.ready
+        run: uv run scripts/latest.py
       - name: Download, check and build
         if: steps.league.outputs.ready
         env:
