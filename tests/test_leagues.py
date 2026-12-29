@@ -69,7 +69,7 @@ story = "Bad trade."
 champion = "{name} has the belt"
 [pages]
 press_box = true
-hide = ["season", "years", "all", "chop", "wall", "swap", "goat", "radar", "playoffs", "draft", "waivers", "luck", "rivals", "deals", "managers"]
+hide = ["season", "years", "all", "elo", "chop", "wall", "swap", "goat", "radar", "playoffs", "draft", "waivers", "luck", "rivals", "deals", "managers"]
 [lore]
 text = "Once upon a time."
 punishments = {2024 = "Wore the hat"}
@@ -181,6 +181,24 @@ def try_extras(page, tab, width):
             problems.append(f"the points race in {tab} doesn't answer the arrow keys")
         if "Management" not in page.inner_text("section.on"):
             problems.append(f"{tab} has no management table")
+    if tab == "#elo":
+        # 1500 is the average every week, and the arrow keys read the chart
+        off = page.evaluate("""() => window.STATS.seasons.flatMap(s => s.elo.w.map((w, i) => { const v = Object.values(s.elo.r).map(a => a[i]);
+            return [s.y, w, v.reduce((a, b) => a + b) / v.length] })).filter(x => !(Math.abs(x[2] - 1500) <= .5)).map(x => x.join(" "))""")
+        problems += [f"ratings don't average 1500 in {x}" for x in off[:3]]
+        page.mouse.move(0, 0)
+        page.wait_for_selector(".elo svg circle")
+        for name in (page.locator("#em option").first.inner_text(), page.locator("#em option").last.inner_text()):
+            page.select_option("#em", name)
+            before = page.inner_text(".elo .read")
+            page.locator(".elo svg").press("ArrowLeft")
+            if name not in before or page.inner_text(".elo .read") == before:
+                problems.append(f"the ratings chart at {width} wide doesn't show {name} or answer the arrow keys")
+    if tab == "#season":
+        shown = page.evaluate("""() => { const s = window.STATS.seasons.at(-1), h = [...document.querySelectorAll("section.on h3")].map(e => e.textContent);
+            return [h.includes("Power rankings"), !!s.next === h.some(t => t.endsWith(" odds")), document.querySelectorAll(".odds li").length === (s.next?.games.length || 0)] }""")
+        if not all(shown):
+            problems.append(f"the season page at {width} wide is missing its power rankings or the next games' odds")
     if tab == "#swap":
         # With their own schedule, everyone keeps the record their head-to-head games gave them
         wrong = page.evaluate("""() => { const y = +document.querySelector("#sy").value, won = {};
