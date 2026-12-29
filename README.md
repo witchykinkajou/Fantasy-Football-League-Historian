@@ -6,7 +6,8 @@ manager, draft steals and busts, waiver pickups, luck, rivalries, trades and car
 
 Each league runs its own copy, free, on its own Cloudflare account. Nobody else holds your league's data or logins.
 
-> **Early version.** It works with ESPN and Sleeper leagues, and setup happens in your browser.
+It works with ESPN and Sleeper leagues, and setup happens in your browser. What's in each version is on the
+[releases page](https://github.com/witchykinkajou/Fantasy-Football-League-Historian/releases).
 
 ## Add your league
 
@@ -36,9 +37,9 @@ The site asks search engines not to list it, but anyone with the link can open i
 
 - **New scores show up on their own** every Tuesday and Thursday from September to January. A new season is added once your
   league starts playing it. To update right away, run **2. Update my league** in the Actions tab.
-- **New pages and fixes arrive the same way.** Each update first gets this project's latest tested version. Your settings,
-  stats, photos and `wrangler.jsonc` are never touched, but edits you make to any other file are replaced. To change the
-  code yourself, or to stay on the version you have, add `auto_update = false` under `[league]` in `league/league.toml`.
+- **New pages and fixes arrive the same way.** Each update first gets this project's latest release, and the bottom of
+  every page says which one you have. Your settings, stats, photos and `wrangler.jsonc` are never touched, but edits you
+  make to any other file are replaced. To change the code yourself, or to stay on the version you have, add `auto_update = false` under `[league]` in `league/league.toml`.
 - **Visitors hear about it.** A small card in the sidebar announces what's new, a mark shows where it is, and the What's new
   page in the League wiki keeps the list, next to the league's own headlines from the latest weeks. Each browser remembers
   what it has seen, and a first visit announces nothing. To turn it off, add `"new"` to `hide` under `[pages]`, or set
@@ -114,10 +115,21 @@ npx wrangler deploy         # put it online, with Node.js installed
 | `tests/` | Made-up leagues of many shapes, run through everything |
 
 Run the tests with `uv run tests/test_leagues.py`, `uv run tests/test_sleeper.py`, `uv run tests/test_setup.py`,
-`uv run tests/test_latest.py` and `uv run tests/test_elo.py`. When a change to `main` passes them all, the `release` branch moves to it, and that's where
-every copy gets its updates.
+`uv run tests/test_latest.py` and `uv run tests/test_elo.py`.
 
 When you add something league members would notice, give it an entry at the top of `site/new.js`, in the same change.
+
+### Versions and releases
+
+Copies only get released versions. Changes merged to `main` wait there until the next one.
+
+- **With each change,** add a line under `## Next` at the top of the versions in `CHANGELOG.md`. Start that section if it
+  isn't there.
+- **To release,** rename `## Next` to the new number and put the same number in `scripts/version.txt`. Once that's on `main`
+  and passes every test, GitHub makes the release with those notes and moves the `release` branch, where copies get their
+  updates.
+- **Picking the number:** the last one goes up for fixes (1.0.1), the middle one for anything new (1.1.0), and the first one
+  when people with a copy have to do something themselves (2.0.0).
 
 The themes in `site/themes.toml` follow the colors of community themes for Obsidian: [Minimal](https://github.com/kepano/obsidian-minimal),
 [Things](https://github.com/colineckert/obsidian-things), [Catppuccin](https://github.com/catppuccin/obsidian),
