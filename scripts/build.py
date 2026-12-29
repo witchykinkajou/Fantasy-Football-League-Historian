@@ -25,7 +25,7 @@ from pathlib import Path
 from PIL import Image, ImageCms, ImageDraw, ImageFont, ImageOps
 
 import card
-from league import ROOT, Problem, folder, settings
+from league import ROOT, Problem, folder, settings, version as project_version
 
 DIST = Path(os.environ.get("DIST_DIR") or ROOT / "dist")
 WORKER = DIST.with_name("build")  # what src/worker.js needs. Not public.
@@ -284,7 +284,7 @@ def main():
     url = league.get("url", "").rstrip("/")
     fill = {
         "name": e(league["name"]), "tagline": e(tagline), "subtitle": e(f"Est. {league.get('established', first)}. {tagline}"),
-        "footer": e(league.get("footer", "")), "source": SOURCES.get(league.get("platform"), ""),
+        "footer": e(league.get("footer", "")), "version": e(project_version()), "source": SOURCES.get(league.get("platform"), ""),
         "main": as_hex(main_color), "themes": theme_css, "look": start, "looks": json.dumps(list(looks)),
         "cards": "".join(f'<button type="button" class="look" value="{key}"><span data-look="{key}"><span><i></i><i></i><i></i></span>'
                          f'<span><i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i></span></span>{e(name)}</button>' for key, name in looks.items()),

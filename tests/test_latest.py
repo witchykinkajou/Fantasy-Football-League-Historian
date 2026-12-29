@@ -74,17 +74,17 @@ def main():
         code, text = update()
         check("a copy that's up to date stays the same", code == 0 and "already on it" in text and not git(copy, "status", "--porcelain"))
 
-        write(project, {"site/index.html": "new page", "site/new.js": "new", "scripts/update.py": "new", "wrangler.jsonc": "theirs", "league/README.md": "new",
-                        "league/league.toml": "theirs", "league/photos/Sam.jpg": "theirs", ".github/workflows/update.yml": "new"})
+        write(project, {"site/index.html": "new page", "site/new.js": "new", "scripts/update.py": "new", "scripts/version.txt": "9.1.0", "CHANGELOG.md": "new", "wrangler.jsonc": "theirs", "league/README.md": "new",
+                        "league/league.toml": "theirs", "league/photos/Sam.jpg": "theirs", ".github/workflows/update.yml": "new", ".github/workflows/test.yml": "new"})
         (project / "site" / "old.js").unlink()
         save(project, "Next")
         code, text = update()
-        check("a version that hasn't passed its tests is left alone", code == 0 and "already on it" in text)
+        check("a change that hasn't been released is left alone", code == 0 and "already on it" in text)
 
         git(project, "branch", "-f", "release", "main")
         old_flow = (copy / ".github/workflows/update.yml").read_text()
         code, text = update()
-        check("a tested version comes in", code == 0 and "updated 5 files" in text
+        check("a new release comes in, and the update names it", code == 0 and "9.1.0, updated 7 files" in text
               and (copy / "site/index.html").read_text() == "new page" and (copy / "site/new.js").exists() and not (copy / "site/old.js").exists())
         check("settings, stats, photos and wrangler.jsonc stay", all((copy / f).read_text() == t for f, t in mine.items()))
         check("GitHub's own files stay, and the update says so", (copy / ".github/workflows/update.yml").read_text() == old_flow

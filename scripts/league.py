@@ -23,6 +23,11 @@ def folder():
     return ROOT / "league" if (ROOT / "league" / "league.toml").exists() else ROOT / "demo"
 
 
+def version():
+    """The project's version, like 1.2.0. CHANGELOG.md says what's in it."""
+    return (ROOT / "scripts" / "version.txt").read_text(encoding="utf-8").strip()
+
+
 def settings():
     path = folder() / "league.toml"
     try:

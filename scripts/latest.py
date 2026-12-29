@@ -1,7 +1,7 @@
 # /// script
 # requires-python = ">=3.11"
 # ///
-"""Bring this copy up to the project's latest tested version. The weekly update runs it first.
+"""Bring this copy up to the project's latest release. The weekly update runs it first.
 
 Everything outside league/ is the project's, so it's replaced. These are never touched: your settings, stats and photos,
 wrangler.jsonc, and .github/workflows, which GitHub doesn't let its own updates change. To stay on the version you
@@ -13,15 +13,16 @@ import os
 import subprocess
 import sys
 
-from league import ROOT, Problem, settings
+from league import ROOT, Problem, settings, version
 
 PROJECT = "witchykinkajou/Fantasy-Football-League-Historian"
 FROM = os.environ.get("PROJECT_URL") or f"https://github.com/{PROJECT}"
-# This branch moves to the newest version of main that has passed every test
+# This branch moves to each new version once it has passed every test
 BRANCH = "release"
-THEIRS = ["site", "scripts", "src", "migrations", "demo", "tests", "README.md", "LICENSE", ".gitignore", ".env.example",
+THEIRS = ["site", "scripts", "src", "migrations", "demo", "tests", "README.md", "CHANGELOG.md", "LICENSE", ".gitignore", ".env.example",
           "league/README.md", "league/league.example.toml"]
 BY_HAND = ".github/workflows"
+NOT_FOR_COPIES = [".github/workflows/test.yml"]  # only runs in the project itself
 
 
 def git(*args):
@@ -55,8 +56,8 @@ def latest():
         git("rm", "--quiet", "--", *gone)
     git("checkout", new, "--", *there)
     count = len(git("diff", "--cached", "--name-only").splitlines())
-    note = f"✅ **Latest version:** {f'updated {count} files' if count else 'already on it'}"
-    late = [f for f in files(new, BY_HAND) if subprocess.run(["git", "diff", "--quiet", "HEAD", new, "--", f], cwd=ROOT).returncode]
+    note = f"✅ **Latest version:** {version()}, {f'updated {count} files' if count else 'already on it'}"
+    late = [f for f in files(new, BY_HAND) if f not in NOT_FOR_COPIES and subprocess.run(["git", "diff", "--quiet", "HEAD", new, "--", f], cwd=ROOT).returncode]
     if late:
         note += "\n   - GitHub only lets you change these yourself. Copy the new text over the old: " + ", ".join(
             f"[{f}](https://github.com/{PROJECT}/blob/{BRANCH}/{f})" for f in late)
