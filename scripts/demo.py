@@ -193,7 +193,7 @@ class Season:
         x = self.pool[p]
         pts, line = x["weeks"][min(max(week, 1), self.end)]
         return {"playerId": p, "lineupSlotId": slot, "acquisitionType": self.how[p], "playerPoolEntry": {"player": {
-            "fullName": x["name"], "defaultPositionId": x["number"], "stats": [stat(self.year, week, pts, line)]}}}
+            "fullName": x["name"], "defaultPositionId": x["number"], "eligibleSlots": [*x["fits"], 20, 21], "stats": [stat(self.year, week, pts, line)]}}}
 
     def pairings(self, week):
         ts = self.teams + ([None] if len(self.teams) % 2 else [])

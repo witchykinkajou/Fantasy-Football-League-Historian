@@ -13,8 +13,9 @@ from collections import Counter, defaultdict
 from statistics import median
 
 from espn import NOT_STARTING, RAW, load, merge_log, saved_seasons, week_points, weeks, who_had_whom
-from house import add_house_rules, house_rules
+from house import add_house_rules, earned, house_rules, in_force, where_counted
 from league import Problem, account, folder, name_teams, owner_of, settings
+from lineup import left_on_bench
 
 POSITION = {1: "QB", 2: "RB", 3: "WR", 4: "TE"}
 # Skill radar: ESPN's stat numbers, and its lineup slots in the order they are shown
@@ -201,13 +202,21 @@ def main():
         # Lineup points by how the player was acquired
         credit = defaultdict(Counter)
         # Regular season only, so every team has the same number of weeks
+        ruled, counted = in_force(season, rules), where_counted(league)
+        slot_counts = {int(k): n for k, n in league["settings"]["rosterSettings"]["lineupSlotCounts"].items() if n and int(k) not in NOT_STARTING}
+        bench = {}  # (team, week): points left on it
         nfl, slot_pts, slot_n, trend = {t: Counter() for t in name}, defaultdict(Counter), defaultdict(Counter), defaultdict(list)
         for w in range(1, done + 1):
             for team in load(season, f"roster{w:02}")["teams"]:
                 t = team["id"]
                 if (t, w) not in weekly:
                     continue
-                for e in (team.get("roster") or {}).get("entries", []):
+                entries = (team.get("roster") or {}).get("entries", [])
+                if w in reg_weeks:
+                    def worth(e, extra=ruled if (t, w) in counted else ()):
+                        return (week_points(e, season, w) or 0) + sum(p for _, p in earned(season, w, e["playerPoolEntry"]["player"], extra))
+                    bench[t, w] = left_on_bench(entries, worth, slot_counts)
+                for e in entries:
                     if e["lineupSlotId"] in NOT_STARTING:
                         continue
                     pts, kind = week_points(e, season, w) or 0, known[w, t, e["playerId"]]
@@ -234,6 +243,18 @@ def main():
         for t in name:
             radar.append({"y": season, "m": name[t], "s": {k: round(nfl[t][k]) for k in NFL_STATS},
                           "p": {k: [r2(slot_pts[t][k]), slot_n[t][k]] for k in slot_pts[t]}, "tr": trend[t]})
+
+        # Losses the best lineup would have won, or in a chopped league, the week it would have survived
+        cost, chopped_in = Counter(), {t["id"]: t.get("choppedWeek") for t in league["teams"]}
+        for g in league["schedule"]:
+            span = sched["matchupPeriods"][str(g["matchupPeriodId"])]
+            if g["matchupPeriodId"] <= regular and max(span) <= done and g.get("winner") in ("HOME", "AWAY") and "away" in g:
+                won, lost = (g["home"], g["away"]) if g["winner"] == "HOME" else (g["away"], g["home"])
+                cost[lost["teamId"]] += r2(lost["totalPoints"] + sum(bench.get((lost["teamId"], w), 0) for w in span)) > r2(won["totalPoints"])
+        for t, w in chopped_in.items():
+            stayed = [p for (u, x), p in weekly.items() if x == w and chopped_in[u] != w]
+            if stayed and (t, w) in weekly:
+                cost[t] += r2(weekly[t, w] + bench.get((t, w), 0)) > r2(min(stayed))
 
         # Trades: one per pair of teams per week
         swaps = {(w, p, a, b) for w, p, a, b in found}
@@ -307,7 +328,7 @@ def main():
                          "pg": len(post), "pp": r2(sum(post)), "g": len(mine), "dr": r2(credit[i]["DRAFT"]),
                          "ad": r2(credit[i]["ADD"]), "tr": r2(credit[i]["TRADE"]),
                          "adds": t["transactionCounter"]["acquisitions"], "drops": t["transactionCounter"]["drops"],
-                         "trades": t["transactionCounter"]["trades"]})
+                         "trades": t["transactionCounter"]["trades"], "cost": cost[i]})
         if abs(sum(expected.values()) - wins_available) > 0.01:
             warnings.append(f"{season}: expected wins do not add up")
         final_teams = [name[final[s]["teamId"]] for s in ("home", "away")] if final else None
@@ -326,6 +347,9 @@ def main():
                             for t, w in sorted(out_in.items(), key=lambda x: (x[1] or 0, weekly.get(x, 0))) if w and w <= done]}
         seasons.append({"y": season, "live": live, "through": done, "regular": max(w for p in range(1, regular + 1) for w in sched["matchupPeriods"][str(p)]), "end": status["finalScoringPeriod"],
                         "size": size, "rookies": rookies, "chop": chop,
+                        # Regular season points week by week, and what the best lineup would have added
+                        "weekly": {"w": reg_weeks, "pts": {name[t]: [r2(weekly[t, w]) if (t, w) in weekly else None for w in reg_weeks] for t in name},
+                                   "left": {name[t]: [bench.get((t, w)) for w in reg_weeks] for t in name}},
                         # w is the game's first week, the way games are listed
                         "extra": [{"w": x["game"], "m": name[x["team"]], "p": x["player"], "pts": x["points"], "rule": x["rule"]} for x in extra], "teams": in_playoffs, "champ": champ,
                         "toilet": None if live else last_place(config.get("last_place", {}), season, rows[-size:]),

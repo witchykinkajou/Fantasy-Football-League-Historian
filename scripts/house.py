@@ -31,15 +31,31 @@ def sides(g):
     return [g[s] for s in ("home", "away") if s in g]
 
 
+def in_force(season, rules):
+    return [r for r in rules if r.get("from", 0) <= season <= r.get("through", 9999)]
+
+
+def where_counted(league):
+    """{(team, week)} where house rules add points: weeks with a game and no score changed by hand"""
+    periods = league["settings"]["scheduleSettings"]["matchupPeriods"]
+    return {(side["teamId"], w) for g in league["schedule"] if len(sides(g)) == 2 or league.get("chopped")
+               for side in sides(g) if not side.get("adjustment") for w in periods[str(g["matchupPeriodId"])]}
+
+
+def earned(season, week, player, rules):
+    """[(rule, points)] this player's stats are worth that week, on top of the platform's score"""
+    line = next((s.get("stats", {}) for s in player.get("stats", []) if (s["seasonId"], s["scoringPeriodId"], s["statSourceId"], s["statSplitTypeId"])
+                 == (season, week, 0, 1)), {})
+    times = [(r, line.get(str(STATS[r["stat"]]), 0)) for r in rules if player["defaultPositionId"] == POSITIONS[r["position"]]]
+    return [(r, round(n * r["points"], 2)) for r, n in times if n]
+
+
 def extras(season, league, done, rules):
     """[{week, team, player, points, rule}] for every starter who earned one"""
-    rules = [r for r in rules if r.get("from", 0) <= season <= r.get("through", 9999)]
+    rules = in_force(season, rules)
     if not rules:
         return []
-    periods = league["settings"]["scheduleSettings"]["matchupPeriods"]
-    counted = {(side["teamId"], w) for g in league["schedule"] if len(sides(g)) == 2 or league.get("chopped")
-               for side in sides(g) if not side.get("adjustment") for w in periods[str(g["matchupPeriodId"])]}
-    out = []
+    counted, out = where_counted(league), []
     for week in range(1, done + 1):
         for team in load(season, f"roster{week:02}")["teams"]:
             if (team["id"], week) not in counted:
@@ -48,13 +64,9 @@ def extras(season, league, done, rules):
                 player = e["playerPoolEntry"]["player"]
                 if e["lineupSlotId"] in NOT_STARTING:
                     continue
-                line = next((s.get("stats", {}) for s in player.get("stats", []) if (s["seasonId"], s["scoringPeriodId"], s["statSourceId"], s["statSplitTypeId"])
-                             == (season, week, 0, 1)), {})
-                for r in rules:
-                    times = line.get(str(STATS[r["stat"]]), 0) if player["defaultPositionId"] == POSITIONS[r["position"]] else 0
-                    if times:
-                        out.append({"week": week, "team": team["id"], "player": player["fullName"], "points": round(times * r["points"], 2),
-                                    "rule": r.get("called") or f"{r['position']} {r['stat'].replace('_', ' ')}"})
+                for r, points in earned(season, week, player, rules):
+                    out.append({"week": week, "team": team["id"], "player": player["fullName"], "points": points,
+                                "rule": r.get("called") or f"{r['position']} {r['stat'].replace('_', ' ')}"})
     return out
 
 

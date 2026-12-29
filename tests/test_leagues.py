@@ -151,6 +151,36 @@ def try_extras(page, tab, width):
             problems.append(f"{tab} doesn't list its {extra} house rule extras")
         if bool(turned) != ("These points changed" in text) or (turned > 1 and f"changed {turned} results" not in text):
             problems.append(f"{tab} doesn't say {turned} results changed")
+    if tab == "#season" or tab.startswith("#years/"):
+        # The race ends on everyone's regular season points, and nobody's lineup beat their best one
+        y = None if tab == "#season" else int(tab.split("/")[1])
+        wrong = page.evaluate("""y => { y ??= window.STATS.seasons.at(-1).y; const box = document.querySelector("section.on .race"), rows = window.STATS.rows.filter(r => r.y === y);
+            if (!box) return ["everyone"];
+            const shown = Object.fromEntries([...box.querySelectorAll(".order button")].map(b => [b.dataset.m, +b.querySelector("b").textContent]));
+            return rows.filter(r => !(Math.abs(shown[r.m] - r.rp) < .06) || window.STATS.seasons.find(s => s.y === y).weekly.left[r.m].some(x => x < 0)).map(r => r.m) }""", y)
+        problems += [f"the points race in {tab} is wrong for {m}" for m in wrong]
+        race = page.locator("section.on .race")
+        # Playing starts the race over, and the slider stops it on a week
+        weeks, finish = int(race.locator("input").get_attribute("max")), race.locator(".lanes").inner_text()
+        race.locator(".go").click()
+        page.wait_for_timeout(150)
+        if weeks > 1 and (race.locator(".go").inner_text() != "Pause" or race.locator(".lanes").inner_text() == finish):
+            problems.append(f"the points race in {tab} doesn't play")
+        race.locator("input").fill(str(weeks))
+        race.locator("input").dispatch_event("input")
+        if race.locator(".go").inner_text() != "Play" or race.locator(".lanes").inner_text() != finish:
+            problems.append(f"the points race in {tab} doesn't stop where the slider is")
+        led = page.evaluate("[...document.querySelectorAll('section.on .reign > div > span')].reduce((t, e) => t + +e.style.flexGrow, 0)")
+        if led != weeks:
+            problems.append(f"the points race in {tab} has a leader for {led} of {weeks} weeks")
+        race.locator("[data-v=gap]").click()
+        race.locator(".order button").last.click()
+        before = race.locator(".wk").inner_text()
+        race.locator("svg").press("ArrowLeft")
+        if before != "After week 1" and race.locator(".wk").inner_text() == before:
+            problems.append(f"the points race in {tab} doesn't answer the arrow keys")
+        if "Management" not in page.inner_text("section.on"):
+            problems.append(f"{tab} has no management table")
     if tab == "#swap":
         # With their own schedule, everyone keeps the record their head-to-head games gave them
         wrong = page.evaluate("""() => { const y = +document.querySelector("#sy").value, won = {};
