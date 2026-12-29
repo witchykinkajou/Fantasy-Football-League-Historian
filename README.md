@@ -39,6 +39,10 @@ The site asks search engines not to list it, but anyone with the link can open i
 - **New pages and fixes arrive the same way.** Each update first gets this project's latest tested version. Your settings,
   stats, photos and `wrangler.jsonc` are never touched, but edits you make to any other file are replaced. To change the
   code yourself, or to stay on the version you have, add `auto_update = false` under `[league]` in `league/league.toml`.
+- **Visitors hear about it.** A small card in the sidebar announces what's new, a mark shows where it is, and the What's new
+  page in the League wiki keeps the list, next to the league's own headlines from the latest weeks. Each browser remembers
+  what it has seen, and a first visit announces nothing. To turn it off, add `"new"` to `hide` under `[pages]`, or set
+  `league_news = false` there to leave out only the headlines.
 - **Change names, colors, rivalries and more** by editing `league/league.toml` on GitHub with the pencil button. Saving it
   updates the site. `league/league.example.toml` explains every setting.
 - **Pick a theme.** The palette button on the site switches between your league's colors and seven themes, and each visitor's
@@ -112,6 +116,8 @@ npx wrangler deploy         # put it online, with Node.js installed
 Run the tests with `uv run tests/test_leagues.py`, `uv run tests/test_sleeper.py`, `uv run tests/test_setup.py`,
 `uv run tests/test_latest.py` and `uv run tests/test_elo.py`. When a change to `main` passes them all, the `release` branch moves to it, and that's where
 every copy gets its updates.
+
+When you add something league members would notice, give it an entry at the top of `site/new.js`, in the same change.
 
 The themes in `site/themes.toml` follow the colors of community themes for Obsidian: [Minimal](https://github.com/kepano/obsidian-minimal),
 [Things](https://github.com/colineckert/obsidian-things), [Catppuccin](https://github.com/catppuccin/obsidian),

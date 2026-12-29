@@ -31,7 +31,7 @@ DIST = Path(os.environ.get("DIST_DIR") or ROOT / "dist")
 WORKER = DIST.with_name("build")  # what src/worker.js needs. Not public.
 SITE = "https://this-site.invalid"  # the worker puts the real address here
 PHOTO_TYPES = {".jpg", ".jpeg", ".png", ".heic", ".heif", ".webp"}
-PAGES = ["home", "season", "press", "years", "all", "elo", "chop", "wall", "swap", "goat", "radar", "playoffs", "draft", "waivers", "luck", "rivals", "deals", "managers", "lore"]
+PAGES = ["home", "season", "press", "years", "all", "elo", "chop", "wall", "swap", "goat", "radar", "playoffs", "draft", "waivers", "luck", "rivals", "deals", "managers", "lore", "new"]
 SOURCES = {"espn": "Records, scores and moves come from ESPN and are checked against its standings.",
            "sleeper": "Records, scores and moves come from Sleeper and are checked against its standings.",
            "demo": "This is a demo. Every person, player and score in it is made up."}
@@ -238,7 +238,7 @@ def page_settings(config, managers):
     loser = f"{title[0].lower()}{title[1:]} loser" if "name" in last else "last-place finisher"
     return {"rivalries": rivalries, "hide": hide, "commissioner": config["league"].get("commissioner", ""),
             "last": {"name": title, "title": f"{title} loser" if "name" in last else title, "loser": loser, "icon": last.get("icon", "🚽")},
-            "headlines": config.get("headlines", {}), "intros": config.get("intros", {}),
+            "news": pages.get("league_news", True) is not False, "headlines": config.get("headlines", {}), "intros": config.get("intros", {}),
             "colors": manager_colors(config.get("colors", {}).get("managers", {}), managers),
             "lore": {"text": text, "punishments": punishments, "sections": lore.get("sections", [])},
             "nicknames": {m["name"]: m["nicknames"] for m in config.get("managers", []) if m.get("nicknames")}}
@@ -270,7 +270,8 @@ def main():
 
     shutil.rmtree(DIST, ignore_errors=True)
     DIST.mkdir()
-    shutil.copy(ROOT / "site" / "press.js", DIST)
+    for file in ("press.js", "new.js"):
+        shutil.copy(ROOT / "site" / file, DIST)
     shutil.copy(ROOT / "site" / "_headers", DIST)
     (DIST / "league.js").write_text(script("LEAGUE", page), encoding="utf-8")
     (DIST / "stats.js").write_text(script("STATS", stats), encoding="utf-8")

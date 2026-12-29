@@ -230,12 +230,23 @@ svg.weeks,svg.dots{display:block;width:100%;font-size:13px;font-variant-numeric:
 .dials{display:grid;gap:14px;align-content:start}.dials label{display:grid;grid-template-columns:1fr auto;font-weight:600}.dials output{font-weight:800;font-variant-numeric:tabular-nums}.dials input{grid-column:1/-1;width:100%;height:32px;margin:0;accent-color:var(--bar);cursor:pointer}.dials small{grid-column:1/-1;font-weight:500;font-size:14px;color:var(--soft)}
 #ranks{list-style:none;margin:0;padding:0}#ranks li{display:grid;grid-template-columns:1.6em minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--rule);background:var(--bg)}#ranks li:last-child{border:0}#ranks em{font-style:normal;font-weight:600;color:var(--soft);font-variant-numeric:tabular-nums}#ranks strong{font-size:23px;font-weight:900;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 #ranks div{grid-column:2/-1;height:10px;border-radius:5px;background:var(--track);overflow:hidden}#ranks i{display:block;height:100%;border-radius:5px;background:var(--line);transition:width .2s}#ranks small{grid-column:2/-1;font-size:14px;color:var(--soft)}
+/* What's new: a card in the sidebar, a mark on whatever hasn't been opened yet, and the page that keeps them all */
+.nw{display:inline-block;flex:none;padding:1px 8px;border-radius:var(--pill);background:var(--hot);color:var(--on-hot);font-size:13px;font-weight:700;line-height:1.5;letter-spacing:0;vertical-align:middle}h3 .nw{margin-left:10px}#sub .nw{margin-left:8px}
+.nudge{width:9px;height:9px;border-radius:50%;background:var(--hot)}#tabs .nudge{margin-left:auto}#dock a{position:relative}#dock .nudge{position:absolute;top:7px;left:calc(50% + 11px)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#card{position:relative;flex:none;border-radius:15px;background:color-mix(in srgb,var(--ft) 14%,transparent)}#card :is(a,.opener){display:block;width:100%;padding:12px 46px 13px 14px;border:0;border-radius:15px;background:none;color:var(--fi);font-size:15px;font-weight:600;line-height:1.35;text-align:left;overflow-wrap:anywhere}#card .nw{display:table;margin-bottom:6px}
+#card .shut{position:absolute;top:0;right:0;width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:15px;background:none;color:var(--fi)}#card .shut .ic{width:16px;height:16px}@media(hover:hover){#card:hover{background:color-mix(in srgb,var(--ft) 24%,transparent)}}
+@media(max-width:900px){#side{flex-wrap:wrap}#side>#card:not([hidden]){display:block;order:1;flex:1 0 100%;margin-bottom:6px}#card .nw{display:inline-block;margin:0 8px 0 0}}
+.told{list-style:none;margin:0;padding:0}.told>li{display:grid;grid-template-columns:220px minmax(0,1fr);gap:14px 24px;align-items:center;padding:20px 0;border-bottom:1px solid var(--rule)}.told>li:first-child{padding-top:6px}.told>li:last-child{border:0}.told svg.pic{display:block;width:100%;border-radius:var(--r);background:var(--card)}.told h4{font-size:19px;font-weight:800;letter-spacing:-.02em;line-height:1.25}.told h4 .nw{margin-left:10px}.told p{margin:4px 0 12px}.told small{font-size:14px;color:var(--soft)}.told .btn{min-height:44px;padding:0 16px;font-size:15px}
+@media(max-width:600px){.told>li{grid-template-columns:1fr}.told svg.pic{max-width:300px}}
+.heads{list-style:none;margin:0;padding:0}.heads li{display:flex;align-items:center;gap:3px;padding:7px 0;font-size:15px;line-height:1.35}.heads a{text-decoration:none}@media(hover:hover){.heads a:hover{text-decoration:underline}}.card>h4{font-size:14px;font-weight:600;color:var(--soft);margin-top:16px}
+main h3{scroll-margin-top:18px}
 </style>
 <script>{let t,k;try{t=localStorage.theme;k=localStorage.look}catch{}const d=document.documentElement.dataset;if(t==='light'||t==='dark')d.theme=t;if({{looks}}.includes(k))d.look=k}</script></head><body>
 <div id="app">
 <header id="side"><div class="brand"><img src="icon.png" alt=""><div><h1>{{name}}</h1><p>{{subtitle}}</p></div></div>
 <button type="button" class="find" data-jump><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16 16l4 4"/></svg><span>Jump to anything</span><kbd id="kbd"></kbd></button>
-<nav id="tabs" aria-label="Main pages"></nav><nav id="pins" aria-label="Managers"></nav><div id="extra"></div><nav id="yearbar" aria-label="Seasons"></nav>
+<nav id="tabs" aria-label="Main pages"></nav><nav id="pins" aria-label="Managers"></nav><div id="extra"></div><div id="card" role="status" hidden></div><nav id="yearbar" aria-label="Seasons"></nav>
 <div id="mode" role="group" aria-label="Colors"><button type="button" id="palette" title="Themes" aria-label="Themes" aria-haspopup="dialog"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.6 0 2-1 1.5-2.2-.6-1.5.3-2.8 2-2.8H18a3 3 0 0 0 3-3.4A9 9 0 0 0 12 3zM7.5 12v.01M9.5 7.8v.01M14.5 7.8v.01"/></svg></button><button type="button" data-v="auto" title="Match this device" aria-label="Match this device"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16z"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button><button type="button" data-v="light" title="Light" aria-label="Light"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6L19 19M5 19l1.4-1.4M17.6 6.4L19 5"/></svg></button><button type="button" data-v="dark" title="Dark" aria-label="Dark"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg></button></div></header>
 <div id="page"><nav id="sub" aria-label="Pages in this tab" hidden></nav><main id="main"></main>
 <footer><p><b>The official record of {{name}}.</b> {{footer}}</p><p id="fresh"></p><p>{{source}}</p><p id="desklinks" hidden><a href="#write">Write a post</a>, or <a href="#desk">the editor’s desk</a>.</p></footer></div>
@@ -243,7 +254,7 @@ svg.weeks,svg.dots{display:block;width:100%;font-size:13px;font-variant-numeric:
 <nav id="dock" aria-label="Main pages"></nav>
 <dialog id="jump" aria-label="Jump to anything"><form method="dialog"><input id="q" type="search" autocomplete="off" placeholder="Page, manager or season" aria-label="Page, manager or season"><button>Close</button></form><div id="hits"></div></dialog>
 <dialog id="looks" aria-labelledby="lookt"><form method="dialog"><h2 id="lookt">Themes</h2><button>Done</button></form><p class="note">Only you see the one you pick.</p><div>{{cards}}</div></dialog>
-<script src="league.js"></script><script src="stats.js"></script><script src="faces.js"></script><script src="press.js"></script>
+<script src="league.js"></script><script src="stats.js"></script><script src="faces.js"></script><script src="press.js"></script><script src="new.js"></script>
 <script>
 {
 const L=window.LEAGUE,S=window.STATS,$=q=>document.querySelector(q),esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt()};`);
@@ -541,7 +552,7 @@ const twinList=(y,ms)=>{const a=ms.map(m=>({m,t:twin(m,y)})).filter(x=>x.t);if(!
 
 // Elo ratings, worked out in scripts/elo.py. AT is every finished week of the league in order, with week 0 for where each season started.
 // Stats saved before ratings don't have them, and then nothing about them shows.
-const EY=Y.filter(y=>Sy(y).elo?.w.length>1),odds=(a,b)=>1/(1+10**((b-a)/400)),pc=p=>Math.round(p*100)+'%',eloOn=()=>AT.length&&!L.hide.includes('elo');
+const EY=Y.filter(y=>Sy(y).elo?.w.length>1),odds=(a,b)=>1/(1+10**((b-a)/400)),pc=p=>Math.round(p*100)+'%',chance=p=>`${/^(8|11%|18%)/.test(pc(p))?'an':'a'} ${pc(p)} chance`,eloOn=()=>AT.length&&!L.hide.includes('elo');
 const AT=EY.flatMap(y=>{const e=Sy(y).elo;return e.w.map((w,i)=>({y,w,r:Object.fromEntries(Object.entries(e.r).map(([m,a])=>[m,a[i]]))}))});
 {let held;for(const t of AT){const hi=Math.max(...Object.values(t.r));if(t.r[held]!==hi)held=Object.keys(t.r).find(m=>t.r[m]===hi);t.top=held}}
 const PLAYED=AT.filter(t=>t.w),when=t=>`week ${t.w} of ${t.y}`,eloOf=m=>{const a=PLAYED.filter(t=>m in t.r);return a.length?{m,last:a.at(-1),now:a.at(-1).r[m],peak:by(a,t=>t.r[m])[0],low:by(a,t=>t.r[m],1)[0],first:a.filter(t=>t.top===m).length}:null};
@@ -573,6 +584,25 @@ const eloChart=pick=>{const box=$('.elo');if(!box)return;const el=box.querySelec
   el.onpointermove=el.onpointerdown=e=>{if(X)go(Math.round((e.clientX-el.getBoundingClientRect().left-X.l)/(X.w-X.l-X.r)*(n-1)))};
   el.onkeydown=e=>{const d={ArrowLeft:-1,ArrowRight:1}[e.key],j=mine[mine.indexOf(cur)+d];if(d){e.preventDefault();if(j!==undefined)go(j)}};chart(el,draw)};
 
+// League news, worked out from the scores: what a week changed, most important first. Only what was known by then counts.
+const newsWeeks=y=>chopOf(y)?.weeks||[...new Set(S.games.filter(g=>g.y===y).map(g=>g.w))].sort((a,b)=>a-b);
+const news=(y,w)=>{const s=Sy(y),c=s.chop,out=[],add=(m,t,h)=>out.push({m,t,h}),gs=S.games.filter(g=>g.y===y&&g.w===w&&g.k!=='consolation'),ends=w===newsWeeks(y).at(-1),before=(a,b)=>a<y||a===y&&b<w,at=y===NY?'season':'years/'+y;
+  const got=(y,w)=>chopOf(y)?S.managers.map(m=>({m,p:chopOf(y).scores[m]?.[chopOf(y).weeks.indexOf(w)]})).filter(x=>x.p!=null):S.games.filter(g=>g.y===y&&g.w===w&&g.k==='regular').flatMap(g=>[{m:g.a,p:g.pa},{m:g.b,p:g.pb}]);
+  if(ends&&!s.live&&s.champ)add(s.champ,`${s.champ} won the ${y} title`,at);
+  if(ends&&s.live&&s.final)add(s.final[0],`${s.final[0]} and ${s.final[1]} will play for the title`,at);
+  for(const o of c?.out.filter(o=>o.w===w)||[])add(o.m,`${o.m} was chopped with ${f1(o.p)} points`,at);
+  const top=by(got(y,w),x=>x.p)[0],old=Y.flatMap(v=>newsWeeks(v).filter(x=>before(v,x)).flatMap(x=>got(v,x).map(g=>g.p))),record=top&&old.length>=40&&top.p>Math.max(...old);
+  if(record)add(top.m,`${top.m} set the league’s scoring record with ${f1(top.p)}`,GY.length?'wall':at);
+  if(eloOn()){const i=PLAYED.findIndex(t=>t.y===y&&t.w===w);if(i>0&&PLAYED[i].top!==PLAYED[i-1].top)add(PLAYED[i].top,`${PLAYED[i].top} is the new No. 1 in the Elo ratings`,'elo')}
+  const r=s.weekly,k=r?r.w.indexOf(w):-1,ahead=n=>by(Object.entries(r.pts).map(([m,p])=>({m,t:p.slice(0,n+1).reduce((a,x)=>a+(x||0),0)})),x=>x.t)[0].m;if(k>1&&ahead(k)!==ahead(k-1))add(ahead(k),`${ahead(k)} took the lead in the points race`,at+(y===NY?'/points-race':''));
+  const u=eloOn()&&UPSETS.find(x=>x.g.y===y&&x.g.w===w);if(u&&u.p<.4)add(u.g.win,`${u.g.win} upset ${u.lost} with ${chance(u.p)}`,'elo');
+  const g=by(gs.filter(g=>g.win&&Math.abs(g.pa-g.pb)<3),g=>Math.abs(g.pa-g.pb),1)[0];if(g)add(g.win,`${g.win} got past ${g.win===g.a?g.b:g.a} by ${byPts(Math.abs(g.pa-g.pb))}`,'rivals');
+  if(top&&!record)add(top.m,`${top.m} had the best score of the week, ${f1(top.p)}`,GY.length?'wall':at);
+  if(!out.length)for(const g of gs.filter(g=>g.win).slice(0,1))add(g.win,`${g.win} beat ${g.win===g.a?g.b:g.a}`,at);
+  return out.slice(0,4)};
+// The parts of new.js this league has. A page someone hid isn't announced.
+const pageOf=n=>n.to?.split('/')[0],UPDATES=()=>window.NEW.filter(n=>(!n.to||keys.includes(pageOf(n)))&&(!n.when||n.when(now)));
+
 const V={
 home:['Home',()=>{const lead=(t,a,k,f)=>!a.length?'':`<div><h4>${t}</h4><ol>${by(a,k).slice(0,4).map((c,i)=>`<li><span class="nm">${i?'':av(c.m)}${esc(c.m)}</span><b>${f(k(c))}</b></li>`).join('')}</ol></div>`,v=vet(tw);
   const move=(t,p,x)=>p?`<li class="move">${av(p.m)}<span><b>${esc(p.p)}</b><small>${t}. ${x}</small></span></li>`:'',pick=(t,p)=>move(t,p,p&&`${esc(p.m)}, round ${p.r}, ${now.live?'now':'finished'} ${rkIn(p)}`),add=(t,p)=>move(t,p,p&&`${esc(p.m)}, ${f0(p.pts)} points in ${p.n} start${p.n===1?'':'s'}`);
@@ -599,7 +629,7 @@ all:['Standings',()=>`<h2>${say('all','All-time standings')}</h2><p>${C.filter(c
   `<p class="note">Points include every week with a ${CHOPS.length?'score':'game'}. ${spans(S.seasons.filter(s=>!s.chop),s=>s.teams===s.size?`all ${s.size} teams`:`${s.teams} of ${s.size} teams`,'Playoff field')}</p>`],
 elo:['Elo ratings',()=>{if(!AT.length)return'';const all=by(S.managers.map(eloOf).filter(Boolean),x=>x.peak.r[x.m]),a=all[0],most=by(all,x=>x.first)[0],run=by(REIGNS,r=>r.n)[0],u=UPSETS[0],end=AT.at(-1),climbs=by(EY.flatMap(y=>Object.entries(Sy(y).elo.r).map(([m,r])=>({y,m,from:r[0],to:r.at(-1)}))).filter(x=>x.to>x.from),x=>x.to-x.from),wks=n=>`${n} week${n===1?'':'s'}`,carry=Sy(NY).elo,named=(t,m,s)=>fact(t,m,s).replace('class="big"',`class="big" style="--n:${m.length}"`);
   return`<h2>${say('elo',`Nobody has rated higher than ${esc(a.m)}`)}</h2><p>${eloSay} Someone 100 points higher has a 64% chance to ${GY.length?'win':'outscore you'}.</p>${early}
-  <dl class="facts names" style="margin:24px 0 28px">${named('Highest ever',a.m,`${a.peak.r[a.m]} after ${when(a.peak)}`)}${named('Most weeks in first',most.m,`${wks(most.first)} of ${PLAYED.length}`)}${named('Longest stay in first',run.m,run.n===1?when(run.from):`${wks(run.n)} in a row, ${run.from.y===run.to.y?`weeks ${run.from.w} to ${run.to.w} of ${run.to.y}`:`${when(run.from)} to ${when(run.to)}`}`)}${u?named('Biggest upset',u.g.win,`beat ${esc(u.lost)} with a ${pc(u.p)} chance, ${when(u.g)}`):''}</dl>
+  <dl class="facts names" style="margin:24px 0 28px">${named('Highest ever',a.m,`${a.peak.r[a.m]} after ${when(a.peak)}`)}${named('Most weeks in first',most.m,`${wks(most.first)} of ${PLAYED.length}`)}${named('Longest stay in first',run.m,run.n===1?when(run.from):`${wks(run.n)} in a row, ${run.from.y===run.to.y?`weeks ${run.from.w} to ${run.to.w} of ${run.to.y}`:`${when(run.from)} to ${when(run.to)}`}`)}${u?named('Biggest upset',u.g.win,`beat ${esc(u.lost)} with ${chance(u.p)}, ${when(u.g)}`):''}</dl>
   <div class="card elo mc"><div class="hd"><h3>Every rating, week by week</h3><label>Highlight<select id="em">${S.managers.filter(m=>all.some(x=>x.m===m)).map(m=>`<option>${esc(m)}`).join('')}</select></label></div><p class="read"></p><svg class="plot" tabindex="0" role="img"></svg><p class="key"><span>1500 is average</span><span>The strip along the bottom is in the color of whoever was first that week</span></p></div>
   <h3>Everyone’s best and worst</h3>${table(['Manager',end.y===NY&&live?'Now':'Latest','Peak','Low','Weeks in first'],all.map(x=>[esc(x.m),`${x.now}${x.last.y===end.y?'':` <span class="last">in ${x.last.y}</span>`}`,...[x.peak,x.low].map(t=>`${t.r[x.m]} <span class="last">’${String(t.y).slice(2)} wk ${t.w}</span>`),x.first||'–']),'rank stack')}
   <div class="two">${UPSETS.length?`<div><h3>Biggest upsets</h3><p class="note">The chance the ratings gave the winner. Consolation games are left out.</p><ul class="list">${UPSETS.slice(0,6).map(x=>`<li><b>${esc(x.g.win)} beat ${esc(x.lost)}</b><strong>${pc(x.p)}</strong><span>${x.g.y} week ${x.g.w}${kind(x.g)}, rated ${x.mine} to ${x.theirs}</span></li>`).join('')}</ul></div>`:''}
@@ -652,6 +682,10 @@ deals:['Wheeling and dealing',()=>{const mv=r=>r.adds+r.drops+r.trades,t=S.trade
   table(['Manager','Adds','Drops','Trades','Moves a season'],by(C,c=>(c.adds+c.drops+c.trades)/c.years.length).map(c=>[esc(c.m),c.adds,c.drops,c.trades,f1((c.adds+c.drops+c.trades)/c.years.length)]),'rank')+
   `<div class="two"><div><h3>Busiest trading partners</h3><ul class="list">${partners().slice(0,6).map(x=>`<li><b>${x.p.map(esc).join(' and ')}</b><strong>${x.v}</strong><span>${x.v===1?'trade':'trades'}</span></li>`).join('')}</ul></div><div><h3>Points from trades</h3><p class="note">A game, from traded-for players in the starting lineup.</p>${bars(by(tw,c=>c.x),c=>c.x,f1)}</div></div>`)}],
 managers:['Managers',()=>`<div id="everyone"><h2>${say('managers','Manager careers')}</h2><div class="pair2" id="roster">${by(C,c=>GY.length?c.wp??-1:c.past).map(c=>`<a class="foe mc" ${tone(c.m)} href="${esc(to(c.m))}">${av(c.m)}<div>${onCard(c.m)}<small>${c.titles.length?`Champion in ${c.titles.join(', ')}`:yrs(c)}</small></div><strong>${c.wp===null?`${c.alive}<small>week${c.alive===1?'':'s'}</small>`:total(c)}</strong></a>`).join('')}</div></div><div id="career"></div>`],
+new:['What’s new',()=>{const wks=L.news?newsWeeks(NY).slice(-4).reverse().map(w=>({w,a:news(NY,w)})).filter(x=>x.a.length):[],day=d=>new Date(d+'T12:00').toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'}),people=[0,1,2,3].map(i=>paint(S.managers[i%S.managers.length]));
+  const li=x=>`<li>${av(x.m)}${keys.includes(x.h.split('/')[0])?`<a href="#${x.h}">${esc(x.t)}</a>`:`<span>${esc(x.t)}</span>`}</li>`;
+  return`<h2>What’s new</h2><p>${wks.length?'The latest from the league, and what':'What'} this site can do that it couldn’t before.</p><div class="cols">${wks.length?`<div><div class="card"><div class="hd"><h3>Week ${wks[0].w} is in</h3><span>${NY}</span></div><ul class="heads">${wks[0].a.map(li).join('')}</ul>${wks.slice(1).map(x=>`<h4>Week ${x.w}</h4><ul class="heads">${x.a.slice(0,2).map(li).join('')}</ul>`).join('')}</div></div>`:''}
+  <div class="wide"><h3 style="margin-top:0">On the site</h3><ul class="told">${UPDATES().map(n=>`<li data-new="${n.id}"><svg class="pic" viewBox="0 0 240 140" aria-hidden="true">${n.pic(people)}</svg><div><small>${day(n.on)}</small><h4>${esc(n.title)}</h4><p>${esc(n.text)}</p>${n.to?`<a class="btn alt" href="#${n.to}">Show me</a>`:`<button type="button" class="btn alt" data-opens="${n.opens}">Show me</button>`}</div></li>`).join('')}</ul></div></div>`}],
 lore:['League lore',()=>`<h2>${say('lore','League lore')}</h2>${L.lore.text.map(p=>`<p>${esc(p)}</p>`).join('')}`+
   (Object.keys(L.lore.punishments).length?`<h3>The punishment wall</h3>`+table(['Season','Loser','Punishment'],[...past].reverse().filter(s=>s.toilet||L.lore.punishments[s.y]).map(s=>[s.y,esc(s.toilet||'–'),esc(L.lore.punishments[s.y]||'–')])):'')+
   L.lore.sections.map(s=>`<h3>${esc(s.title)}</h3><p>${esc(s.text)}</p>`).join('')]
@@ -721,10 +755,10 @@ const drawRadar=()=>{const {all,ever,cats,n,rows,key}=radarData();if(!rows.some(
     table(['Manager',...cats.map(c=>c.t.replace('/','/<wbr>')),nfl?'Points':all?'Pts/gm':'Total',...(spark?['Week 1 to '+rows[0].tr.length]:[])],rows.map(x=>[esc(x.m),...cats.map((_,i)=>({t:cell(x,i),k:x.rk[i]===1?'win':x.rk[i]<=3?'up':''})),`<b>${nfl?half(x.tot):f1(x.all)}</b>`,...(spark?[tr(x)]:[])]),'rank mid')+
     `<p class="note">The accent color is the best in the league, pale shading is 2nd or 3rd. Regular season only, starters only. ${nfl?`In each category first gets ${n} points and last gets 1, and ties split.${spark?' The line shows how that total moved each week.':''}`:'Commissioner scoring changes don’t belong to a slot, so they’re left out.'}${all&&!ever?' Totals are averages a game, since teams lasted different numbers of weeks.':''}${ever?` All-time shows averages a game${MIN>1?` and needs at least ${NUM} seasons`:''}.`:''}</p>`;
   for(const b of document.querySelectorAll('#rm button'))b.setAttribute('aria-pressed',b.dataset.v===R.mode);fit()};
-const ICON={elo:'M4 17l5-6 4 3 7-9M15 5h5v5',chop:'M6 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM8.5 7.5L20 18M8.5 16.5L20 6',wall:'M4 5h4v4H4zM10 5h4v4h-4zM16 5h4v4h-4zM4 12h4v4H4zM10 12h4v4h-4zM16 12h4v4h-4z',swap:'M7 4v14M4 15l3 3 3-3M17 20V6M14 9l3-3 3 3',goat:'M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4',home:'M4 11l8-7 8 7v9h-5v-6H9v6H4z',press:'M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M7 9h7M7 13h7',years:'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',all:'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',radar:'M12 3l8 6-3 10H7L4 9zM12 9l3 2-1 4h-4l-1-4z',playoffs:'M8 4h8v6a4 4 0 0 1-8 0zM8 6H4c0 3 2 5 4 5M16 6h4c0 3-2 5-4 5M12 14v4M8 20h8',draft:'M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3',waivers:'M12 5v14M5 12h14',luck:'M5 4h14v16H5zM9 8h.01M15 8h.01M12 12h.01M9 16h.01M15 16h.01',rivals:'M5 5l14 14M19 5L5 19',deals:'M4 9h14l-4-4M20 15H6l4 4',managers:'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20c0-4 3-6 6-6s6 2 6 6M16 5a3 3 0 0 1 0 6M18 14c2 1 3 3 3 6',lore:'M5 4h10a4 4 0 0 1 4 4v12H9a4 4 0 0 1-4-4zM9 9h6M9 13h6',find:'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16 16l4 4'};
+const ICON={new:'M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4',elo:'M4 17l5-6 4 3 7-9M15 5h5v5',chop:'M6 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM8.5 7.5L20 18M8.5 16.5L20 6',wall:'M4 5h4v4H4zM10 5h4v4h-4zM16 5h4v4h-4zM4 12h4v4H4zM10 12h4v4h-4zM16 12h4v4h-4z',swap:'M7 4v14M4 15l3 3 3-3M17 20V6M14 9l3-3 3 3',goat:'M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4',home:'M4 11l8-7 8 7v9h-5v-6H9v6H4z',press:'M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M7 9h7M7 13h7',years:'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',all:'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',radar:'M12 3l8 6-3 10H7L4 9zM12 9l3 2-1 4h-4l-1-4z',playoffs:'M8 4h8v6a4 4 0 0 1-8 0zM8 6H4c0 3 2 5 4 5M16 6h4c0 3-2 5-4 5M12 14v4M8 20h8',draft:'M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3',waivers:'M12 5v14M5 12h14',luck:'M5 4h14v16H5zM9 8h.01M15 8h.01M12 12h.01M9 16h.01M15 16h.01',rivals:'M5 5l14 14M19 5L5 19',deals:'M4 9h14l-4-4M20 15H6l4 4',managers:'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20c0-4 3-6 6-6s6 2 6 6M16 5a3 3 0 0 1 0 6M18 14c2 1 3 3 3 6',lore:'M5 4h10a4 4 0 0 1 4 4v12H9a4 4 0 0 1-4-4zM9 9h6M9 13h6',find:'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16 16l4 4'};
 const ic=k=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[k]}"/></svg>`;
 // Four tabs, each with its own pages. A page or a tab with nothing in it is left out.
-const TABS=[['Home','home',['home']],['Current season','years',now.chop?['season','draft/now','waivers/now','radar/now','deals/now']:['season','wall/now','swap','draft/now','waivers/now','radar/now','luck/now','deals/now']],['All time','playoffs',['all','chop','elo','goat','wall',...(now.chop?['swap']:[]),'playoffs','draft','waivers','radar','luck','deals']],['League wiki','lore',['managers','years','rivals','lore','press']]]
+const TABS=[['Home','home',['home']],['Current season','years',now.chop?['season','draft/now','waivers/now','radar/now','deals/now']:['season','wall/now','swap','draft/now','waivers/now','radar/now','luck/now','deals/now']],['All time','playoffs',['all','chop','elo','goat','wall',...(now.chop?['swap']:[]),'playoffs','draft','waivers','radar','luck','deals']],['League wiki','lore',['managers','years','rivals','lore','new','press']]]
   .map(([t,i,ks])=>({t,i,ks:ks.filter(k=>keys.includes(k.split('/')[0]))})).filter(x=>x.ks.length),pageName=k=>V[k.split('/')[0]][0];
 $('#tabs').innerHTML=TABS.map(x=>`<a href="#${x.ks[0]}">${ic(x.i)}${x.t}</a>`).join('');
 $('#pins').innerHTML=S.managers.map(m=>`<a href="${esc(to(m))}" title="${esc(m)}">${av(m)}<span>${esc(m)}</span></a>`).join('');$('#pins').hidden=!hasPages;
@@ -737,7 +771,7 @@ const archive=(()=>{const gs=S.games.filter(g=>g.k==='regular'),side=gs.flatMap(
   say('Biggest blowout',by(won,gap)[0],g=>`${g.win} beat ${lost(g)} by ${byPts(gap(g))} ${at(g)}.`,'rivals');say('Closest game',by(won,gap,1)[0],g=>`${g.win} got past ${lost(g)} by ${byPts(gap(g))} ${at(g)}.`,'rivals');
   say('Longest hold',by(streaks,s=>s.n)[0],s=>`${s.a} beat ${s.b} ${s.n} times in a row${s.on?', and it’s still going':''}.`,'rivals');
   say('Narrowest escape',escapes[0],o=>`${savedBy(o.y,o)} survived week ${o.w} of ${o.y} by ${byPts(o.safe-o.p)}. ${o.m} went home.`,'chop');say('Tough chop',by(outs,o=>o.p)[0],o=>`${o.m} scored ${f1(o.p)} in week ${o.w} of ${o.y}${withExtra(o.y,o.m,o.w)}, and still got chopped.`,'chop');
-  say('Biggest upset',UPSETS[0],x=>`${x.g.win} beat ${x.lost} ${at(x.g)}. The ratings gave them a ${pc(x.p)} chance.`,'elo');
+  say('Biggest upset',UPSETS[0],x=>`${x.g.win} beat ${x.lost} ${at(x.g)}. The ratings gave them ${chance(x.p)}.`,'elo');
   say('Best pickup',S.pickups[0],p=>`${p.p} gave ${p.m} ${f0(p.pts)} points in ${p.y}, straight off the wire.`,'waivers');say('Biggest steal',S.steals[0],p=>`${p.m} took ${p.p} as ${p.pos}${p.d} in ${p.y}. He finished ${rkIn(p)}.`,'draft');
   return out})();
 let page=archive.length?Math.floor(Date.now()/864e5)%archive.length:0;
@@ -830,7 +864,34 @@ const show=first=>{const [h,...rest]=location.hash.slice(1).split('/'),id=(s=>{t
   for(const a of document.querySelectorAll('#tabs a,#dock a'))on(a,a.hash==='#'+tab.ks[0]);for(const a of document.querySelectorAll('#pins a,#yearbar a'))on(a,a.getAttribute('href')===spot);
   $('#yearbar [aria-current]')?.scrollIntoView({block:'nearest',inline:'nearest'});
   document.title=(m||(y?y+' season':k==='home'?'':`${pageName(route)}, ${tab.t.toLowerCase()}`))+(k==='home'?'':' · ')+document.querySelector('h1').textContent;
-  fit();if(!first)scrollTo(0,0)};
+  fit();const part=id&&heading(k,id);point(k,id);if(part)part.scrollIntoView();else if(!first)scrollTo(0,0)};
+// What this browser has already seen. Someone's first visit starts with everything seen, so only what comes later is announced.
+// seen: opened. told: the card for it was closed. week: the last league news that was closed.
+const upd=UPDATES(),nw=newsWeeks(NY).at(-1),ourNews=L.news?news(NY,nw)[0]:null,thisWeek=NY+'-'+nw,remember=()=>{try{localStorage.news=JSON.stringify(known)}catch{}};
+let known,fresh=[],marks=[];
+try{known=JSON.parse(localStorage.news||'null');const back=localStorage.theme||localStorage.look; // they were here before this page kept track
+  if(!known||!Array.isArray(known.seen)||!Array.isArray(known.told)){known={seen:upd.filter(n=>!back||n.on<'2026-12-29').map(n=>n.id),told:[],week:back?'':thisWeek};localStorage.news=JSON.stringify(known)}}catch{known=null}
+if(known&&keys.includes('new'))fresh=upd.filter(n=>!known.seen.includes(n.id)).slice(0,3); // after a long time away, only the newest few are marked
+const flag=()=>{const on=k=>fresh.some(n=>n.to&&(pageOf(n)===k.split('/')[0])&&!(k.endsWith('/now')));for(const e of document.querySelectorAll(':is(#tabs,#dock,#sub) .flagged'))e.remove();
+  for(const where of ['#tabs','#dock'])[...document.querySelectorAll(where+' a')].forEach((a,i)=>{if(TABS[i].ks.some(on))a.insertAdjacentHTML('beforeend','<span class="nudge flagged"><span class="sr">, something new</span></span>')});
+  for(const a of document.querySelectorAll('#sub a'))if(on(a.hash.slice(1)))a.insertAdjacentHTML('beforeend','<span class="nw flagged">New</span>');
+  for(const e of document.querySelectorAll('[data-new]')){const n=fresh.some(n=>n.id===e.dataset.new),h=e.querySelector('h4'),has=h.querySelector('.nw');if(n&&!has)h.insertAdjacentHTML('beforeend','<span class="nw">New</span>');if(!n)has?.remove()}};
+const saw=n=>{if(!known||!fresh.includes(n))return;fresh=fresh.filter(x=>x!==n);known.seen.push(n.id);remember();flag();if(showing===n)hush()};
+// One card at a time: the newest thing on the site, or else what the last week changed. Closing it closes any older ones too.
+let showing=null;const hush=()=>{if(!showing)return;showing===ourNews?known.week=thisWeek:known.told=[...new Set([...known.told,...upd.map(n=>n.id)])];remember();showing=null;$('#card').hidden=true;names()};
+const opens=id=>{const n=fresh.find(n=>n.opens===id);if(n)saw(n)};$('#palette').addEventListener('click',()=>opens('palette'));
+for(const b of document.querySelectorAll('[data-opens]'))b.onclick=()=>$('#'+b.dataset.opens).click();
+if(known&&keys.includes('new')){showing=fresh.find(n=>!known.told.includes(n.id))||(ourNews&&known.week!==thisWeek?ourNews:null);
+  if(showing){const site=showing!==ourNews,body=`<span class="nw">${site?'New':`Week ${nw} is in`}</span>${esc(site?showing.card:showing.t)}`,x='<path d="M6 6l12 12M18 6L6 18"/>';
+    $('#card').innerHTML=(site&&!showing.to?`<button type="button" class="opener">${body}</button>`:`<a href="#${site?showing.to:'new'}">${body}</a>`)+`<button type="button" class="shut" aria-label="Close"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${x}</svg></button>`;$('#card').hidden=false;
+    $('#card').onclick=e=>{const n=showing;if(!e.target.closest('a,button'))return;hush();if(e.target.closest('.opener'))$('#'+n.opens).click()}}}
+// Something new counts as seen once its heading has been on screen. The mark on the heading stays until they leave the page.
+const slug=t=>t.toLowerCase().replace(/[^a-z0-9]+/g,'-'),spotted=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){spotted.unobserve(e.target);saw(fresh.find(n=>n.id===e.target.dataset.spot))}});
+const heading=(k,id)=>[...document.querySelectorAll('#s-'+k+' h3')].find(h=>slug(h.firstChild.textContent)===id&&h.getClientRects().length);
+const point=(k,id)=>{for(const e of marks)e.remove();marks=[];spotted.disconnect();if(k==='new'&&showing)hush();
+  for(const n of fresh.filter(n=>n.to&&pageOf(n)===k)){const at=n.to.split('/')[1],h=at?heading(k,at):$('#s-'+k+' h2');if(!h){if(!at)saw(n);continue}
+    if(at){h.insertAdjacentHTML('beforeend','<span class="nw">New</span>');marks.push(h.lastChild)}h.dataset.spot=n.id;spotted.observe(h)}
+  flag()};
 names();addEventListener('resize',names);document.fonts?.ready.then(names);new ResizeObserver(fill).observe(extra);let wide=innerWidth;addEventListener('resize',()=>{if(innerWidth!==wide){wide=innerWidth;fit()}});document.fonts?.ready.then(fit);
 addEventListener('hashchange',()=>show());show(true);
 }
