@@ -189,14 +189,15 @@ select{appearance:none;-webkit-appearance:none;font-weight:600;min-height:46px;m
 .rows{list-style:none;margin:0 0 22px;padding:0}.er{display:grid;gap:8px;padding:14px 0;border-top:1px solid var(--rule)}.eh{display:flex;align-items:center;gap:12px}.eh strong{flex:1;font-size:18px}.eh .no{font-size:28px;min-width:34px}.eh span{display:flex;gap:6px}.eh button{min-height:44px;min-width:58px;padding:0 14px;border:0;border-radius:12px;background:var(--card);color:var(--ink);font-size:14px;font-weight:600}.eh button:disabled{opacity:.35}
 .desk .acts,.desk .peek{grid-column:1/-1;margin-top:8px}.desk .btn{min-height:44px;padding:0 16px;font-size:15px}#msg{font-weight:600}
 /* Weekly wall: one tile per regular season score. wfit sets --cw, the tile width, and --first, the name column */
-.wall,.wkey{--w1:light-dark(var(--main),var(--mist));--w2:light-dark(color-mix(in srgb,var(--main) 68%,#fff),var(--mid));--w3:light-dark(color-mix(in srgb,var(--main) 38%,#fff),var(--main2));--w4:light-dark(#d9dcda,#4b524f);--w0:light-dark(#f0f3f1,color-mix(in srgb,var(--main) 34%,#101412))}
-[data-look]:not([data-look=league]) :is(.wall,.wkey){--w4:var(--down);--w0:light-dark(var(--card),color-mix(in srgb,var(--main) 26%,var(--bg)))}[data-look]:not([data-look=league]) .foe small{color:var(--ink)}[data-look]:not([data-look=league]) .chips button[aria-pressed=true]{background:var(--btn);color:#fff}
+/* Shades of the accent for the best weeks, deeper shades of the main color the further a week falls, and gray for the lowest score */
+.wall,.wkey{--w1:light-dark(color-mix(in srgb,var(--hot) 55%,#fff),color-mix(in srgb,var(--hot) 45%,#fff));--w2:light-dark(color-mix(in srgb,var(--main) 38%,#fff),color-mix(in srgb,var(--main) 38%,#fff));--w3:light-dark(color-mix(in srgb,var(--main) 62%,#fff),color-mix(in srgb,var(--main) 60%,#fff));--w4:light-dark(color-mix(in srgb,var(--main) 80%,#fff),color-mix(in srgb,var(--main) 82%,#fff));--w5:light-dark(#3d3b3a,#373737);--w0:light-dark(#f0f3f1,color-mix(in srgb,var(--main) 34%,#101412))}
+[data-look]:not([data-look=league]) :is(.wall,.wkey){--w4:light-dark(color-mix(in srgb,var(--main) 92%,#fff),var(--main));--w5:light-dark(#3d3b3a,color-mix(in srgb,var(--ink) 18%,var(--bg)));--w0:light-dark(var(--card),color-mix(in srgb,var(--main) 26%,var(--bg)))}[data-look]:not([data-look=league]) .foe small{color:var(--ink)}[data-look]:not([data-look=league]) .chips button[aria-pressed=true]{background:var(--btn);color:#fff}
 .wall{overflow-x:auto;scrollbar-width:none;margin:0 0 12px;padding-bottom:4px}
 .wr{display:flex;align-items:center;width:max-content;height:34px}.wr>b,.wr>em{position:sticky;z-index:1;flex:none;align-self:stretch;display:flex;align-items:center;background:var(--bg);font-weight:600}
 .wr>b{left:0;width:var(--first)}.wr>b>span:not(.av){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wr>em{right:0;width:56px;justify-content:flex-end;font-size:19px;font-weight:800;letter-spacing:-.03em;font-style:normal;font-variant-numeric:tabular-nums}
 .ws{display:flex;flex:none;width:var(--s,calc(var(--cw)*var(--n) + 10px));scroll-snap-align:start}.wh{height:24px}.wh .ws{font-size:14px;font-weight:600;color:var(--soft)}
 .ws i{flex:none;width:var(--cw);height:34px;padding:2px 1px 2px 0;background-clip:content-box;border-radius:5px}.ws i[data-i]{cursor:pointer}
-.w0{background-color:var(--hot)}.w1{background-color:var(--w1)}.w2{background-color:var(--w2)}.w3{background-color:var(--w3)}.w4{background-color:var(--w4)}.wall .off{background-color:var(--w0)}.wall .on{outline:3px solid var(--ink);outline-offset:-1px;position:relative}
+.w0{background-color:var(--hot)}.w1{background-color:var(--w1)}.w2{background-color:var(--w2)}.w3{background-color:var(--w3)}.w4{background-color:var(--w4)}.w5{background-color:var(--w5)}.wall .off{background-color:var(--w0)}.wall .on{outline:3px solid var(--ink);outline-offset:-1px;position:relative}
 .pills{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 20px}.pills button{min-height:44px;padding:0 16px;border:0;border-radius:14px;background:var(--card);font-size:15px;font-weight:600}.pills button[aria-pressed=true]{background:var(--btn);color:#fff}@media(max-width:600px){.pills button{padding:0 13px}}
 #wsay{margin:0 0 14px;text-wrap:balance}.wkey{display:flex;flex-wrap:wrap;gap:4px 18px;margin:12px 0 22px;max-width:none;font-size:14px;color:var(--soft)}.wkey i{display:inline-block;width:12px;height:16px;border-radius:4px;margin-right:7px;vertical-align:-2px}
 #wgame{max-width:460px;min-height:150px}#wgame p{margin:10px 0 0}#wgame .note{margin:0 0 6px}
@@ -403,13 +404,13 @@ const climb=c=>{let n=0;const line=[0],at=[null],starts=[];for(const g of S.game
 
 // Weekly wall: every regular season score, or one season of them, against what the league averaged that week
 const wallOf=only=>{const weeks={};for(const g of S.games)if(g.k==='regular'&&(!only||g.y===only))(weeks[g.y+'-'+g.w]??=[]).push(g);
-  const cells=Object.values(weeks).flatMap(gs=>{const v=gs.flatMap(g=>[g.pa,g.pb]),avg=v.reduce((t,x)=>t+x,0)/v.length,hi=Math.max(...v);
-    return gs.flatMap(g=>[[g.a,g.pa,g.b,g.pb],[g.b,g.pb,g.a,g.pa]].map(([m,p,o,op])=>({g,y:g.y,w:g.w,m,p,o,op,avg,d:p-avg,hi:p===hi})))});
+  const cells=Object.values(weeks).flatMap(gs=>{const v=gs.flatMap(g=>[g.pa,g.pb]),avg=v.reduce((t,x)=>t+x,0)/v.length,hi=Math.max(...v),lo=Math.min(...v);
+    return gs.flatMap(g=>[[g.a,g.pa,g.b,g.pb],[g.b,g.pb,g.a,g.pa]].map(([m,p,o,op])=>({g,y:g.y,w:g.w,m,p,o,op,avg,d:p-avg,hi:p===hi,lo:p===lo})))});
   // "Way above" is about one standard deviation, so it suits any scoring rules
   const big=Math.max(5,Math.round(Math.sqrt(cells.reduce((t,c)=>t+c.d*c.d,0)/cells.length)/5)*5);
   const of=m=>cells.filter(c=>c.m===m),share=m=>{const c=of(m);return c.length?c.filter(c=>c.d>0).length/c.length:0},order=by(S.managers.filter(m=>of(m).length),share);
   const seasons=Y.map(y=>({y,w:[...new Set(cells.filter(c=>c.y===y).map(c=>c.w))].sort((a,b)=>a-b)})).filter(s=>s.w.length);
-  const find=(m,y,w)=>cells.findIndex(c=>c.m===m&&c.y===y&&c.w===w),shade=c=>c.hi?0:c.d>=big?1:c.d>0?2:c.d>-big?3:4;
+  const find=(m,y,w)=>cells.findIndex(c=>c.m===m&&c.y===y&&c.w===w),shade=c=>c.hi?0:c.lo?5:c.d>=big?1:c.d>0?2:c.d>-big?3:4;
   const robbed=c=>c.d>0&&!!c.g.win&&c.g.win!==c.m,lucky=c=>c.d<0&&c.g.win===c.m,gap=c=>Math.abs(c.p-c.op),times=n=>n===1?'Once,':`${n} times`;
   const names=a=>a.length>3?`${a.length} managers`:a.length<3?a.join(' and '):`${a[0]}, ${a[1]} and ${a[2]}`;
   const most=n=>{const top=Math.max(...order.map(m=>n[m])),who=order.filter(m=>n[m]===top);return who.length>3?`${who.length} managers are tied at ${top}.`:`${names(who)} ${who.length>1?'lead':'leads'} with ${top}.`};
@@ -836,7 +837,7 @@ wall.onkeydown=e=>{const [dx,dy]={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-
   while(i<0){x+=dx;r+=dy;if(!cols[x]||!WALL.order[r])return;i=WALL.find(WALL.order[r],...cols[x])}wopen(i,true)};
 const drawWall=y=>{WALL=wallOf(y);wat=-1;wseen=false;$('#wintro').textContent=`Every regular season score ${y||GY.length<2?`in ${y||GY[0]}`:`since ${GY[0]}`}, against what the league averaged that week. Pick a story, then tap a week to see the game.`;
   $('#wpick').innerHTML=WALL.stories.map((s,i)=>`<button type="button" data-k="${i}">${s.t}</button>`).join('');wall.innerHTML=WALL.html();
-  $('#wkey').innerHTML=['Top score of the week',WALL.big+' or more above average','Above average','Below average',WALL.big+' or more below'].map((t,i)=>`<span><i class="w${i}"></i>${t}</span>`).join('');
+  $('#wkey').innerHTML=['Top score of the week',WALL.big+' or more above average','Above average','Below average',WALL.big+' or more below','Lowest score of the week'].map((t,i)=>`<span><i class="w${i}"></i>${t}</span>`).join('');
   $('#wtab').innerHTML='<h3>Totals</h3>'+table(['Manager','Weeks above','Share','Robbed','Got away with it','Top scores','Best week'],WALL.order.map(m=>{const c=WALL.of(m),n=f=>c.filter(f).length,b=by(c,x=>x.p)[0];return[esc(m),n(x=>x.d>0),Math.round(WALL.share(m)*100)+'%',n(WALL.robbed),n(WALL.lucky),n(x=>x.hi),`${f1(b.p)} <span class="last">${y?'':b.y+' '}wk ${b.w}</span>`]}),'stack')+'<p class="note">Robbed means scoring above average and losing. Got away with it means scoring below average and winning. Regular season only.</p>';wpick(0);wfit()};
 drawWall();new ResizeObserver(wfit).observe(wall);
 for(const e of document.querySelectorAll('.riv .dots')){const x=RIVALS.find(p=>p[0]===e.dataset.a&&p[1]===e.dataset.b);dots(e,null,x[0],x[1])}

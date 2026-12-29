@@ -97,6 +97,12 @@ def try_wall(page, width):
         problems += [f"{story} at {width} wide shows {b}" for b in BROKEN if b in text]
         if not page.inner_text("#wsay") or not all(page.locator("#tiles .wr:not(.wh) > em").all_inner_texts()):
             problems.append(f"{story} at {width} wide is missing its headline or a total")
+    marked = page.evaluate("""() => { const weeks = {};
+        for (const g of window.STATS.games) if (g.k === "regular") (weeks[g.y + "-" + g.w] ??= []).push(g.pa, g.pb);
+        const count = pick => Object.values(weeks).reduce((t, v) => t + v.filter(p => p === pick(...v)).length, 0), shown = c => document.querySelectorAll("#tiles ." + c).length;
+        return shown("w0") === count(Math.max) && shown("w5") === count(Math.min) }""")
+    if not marked:
+        problems.append(f"the wall at {width} wide doesn't mark each week's highest and lowest score")
     page.focus("#tiles")
     for arrow in ("ArrowLeft", "ArrowDown", "ArrowRight", "ArrowUp"):
         page.keyboard.press(arrow)
@@ -261,6 +267,10 @@ def try_themes(page, width):
                 const probe = document.body.appendChild(document.createElement("i")), of = v => { probe.style.color = `var(--${v})`; return getComputedStyle(probe).color };
                 const ratio = (a, b) => { const [x, y] = [lum(of(a)), lum(of(b))].sort((p, q) => q - p); return (x + .05) / (y + .05) };
                 const weak = [["ink", "bg"], ["ink", "card"], ["soft", "bg"], ["soft", "card"], ["fi", "frame"], ["fsi", "fs"], ["on-hot", "hot"], ["fi", "panel"], ["fm", "panel"]].filter(([a, b]) => ratio(a, b) < 4.4).map(p => p.join(" on "));
+                probe.className = "wkey";
+                const apart = (a, b) => Math.hypot(...rgb(of(a)).map((v, i) => v - rgb(of(b))[i]));
+                // A league's own two colors can be anything, even near black, so only the themes promise this
+                if (document.documentElement.dataset.look !== "league") ["hot", "w1", "w2", "w3", "w4", "w5", "bg"].forEach((a, i, all) => { for (const b of all.slice(i + 1)) if (apart(a, b) < 25) weak.push(`${a} beside ${b} on the wall`) });
                 const all = ["frame", "bg", "card", "ink", "hot"].map(of).join(); probe.remove(); return [all, weak] }""")
             if weak:
                 problems.append(f"the {name} theme in {scheme} at {width} wide is hard to read: {', '.join(weak)}")
