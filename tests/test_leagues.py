@@ -69,7 +69,8 @@ story = "Bad trade."
 champion = "{name} has the belt"
 [pages]
 press_box = true
-hide = ["season", "years", "all", "elo", "chop", "wall", "swap", "goat", "radar", "playoffs", "draft", "waivers", "luck", "rivals", "deals", "managers"]
+league_news = false
+hide = ["season", "years", "all", "elo", "chop", "wall", "swap", "goat", "radar", "playoffs", "draft", "waivers", "luck", "rivals", "deals", "managers", "new"]
 [lore]
 text = "Once upon a time."
 punishments = {2024 = "Wore the hat"}
@@ -276,6 +277,57 @@ def try_themes(page, width):
     return problems
 
 
+def try_new(page, width):
+    """A first visit announces nothing. After that: one card, marks that go once something is opened, and each week's news once."""
+    problems, card = [], page.locator("#card")
+    def back_with(known):
+        page.evaluate("k => { localStorage.news = JSON.stringify(k); location.hash = '' }", known)
+        page.reload(timeout=30000)
+    if card.is_visible() or page.locator(".flagged").count():
+        problems.append(f"a first visit at {width} wide gets an announcement")
+    if page.evaluate("window.LEAGUE.hide.includes('new')"):
+        back_with({"seen": [], "told": [], "week": ""})
+        return problems + (["What's new is hidden but still announced"] if card.is_visible() or page.locator(".flagged").count() else [])
+    entries = page.eval_on_selector_all("#s-new [data-new]", "all => all.map(e => [e.dataset.new, e.querySelector('a.btn')?.getAttribute('href')])")
+    # Every entry leads to something that is there, and opening it clears its mark
+    for name, link in entries:
+        back_with({"seen": [n for n, _ in entries if n != name], "told": [], "week": ""})
+        if not card.is_visible() or card.locator(".nw").inner_text() != "New":
+            problems.append(f"{name} isn't announced at {width} wide")
+            continue
+        if link and not page.locator(".flagged:visible").count():
+            problems.append(f"nothing at {width} wide is marked for {name}")
+        card.locator("a, .opener").click()
+        try:
+            page.wait_for_function("n => JSON.parse(localStorage.news).seen.includes(n)", arg=name)
+        except Error:
+            problems.append(f"the card for {name} at {width} wide leads nowhere")
+        if card.is_visible() or page.locator(".flagged").count():
+            problems.append(f"{name} is still marked at {width} wide after opening it")
+        if link and "/" in link and not page.evaluate("[...document.querySelectorAll('section.on h3')].some(h => h.querySelector('.nw') && h.getBoundingClientRect().top >= 0 && h.getBoundingClientRect().top < innerHeight)"):
+            problems.append(f"{link} at {width} wide doesn't open at its heading")
+        page.keyboard.press("Escape")
+    # Closing the card closes older ones too, then the week's news gets one turn
+    back_with({"seen": [], "told": [], "week": ""})
+    if entries:
+        card.locator(".shut").click()
+        page.reload(timeout=30000)
+    news = page.evaluate("window.LEAGUE.news")
+    if card.is_visible() != news or (news and " is in" not in card.inner_text()):
+        problems.append(f"the week's news at {width} wide {'is missing' if news else 'shows, though it is off'}")
+    if news and card.is_visible():
+        card.locator(".shut").click()
+        page.reload(timeout=30000)
+        if card.is_visible():
+            problems.append(f"the week's news at {width} wide comes back after closing it")
+    if ("Week" in page.locator("#s-new .cols").text_content()) != news:
+        problems.append("the What's new page doesn't follow league_news")
+    back_with({"seen": [n for n, _ in entries], "told": [], "week": "none"})
+    page.evaluate("localStorage.removeItem('news')")
+    page.reload(timeout=30000)
+    return problems
+
+
 def look(browser, dist, least):
     problems = []
     for width in (1300, 390):
@@ -292,6 +344,7 @@ def look(browser, dist, least):
             page.evaluate("h => { location.hash = h }", tab)
             page.wait_for_function("h => document.querySelector('#tabs [aria-current]')?.hash === h", arg=tab)
             pages += links("#sub a") if page.locator("#sub").is_visible() else [tab]
+        problems += try_new(page, width)
         problems += try_mode(page, width)
         problems += try_themes(page, width)
         if len(pages) < least:
@@ -357,7 +410,7 @@ console.log(JSON.stringify([await ask("/"), await ask("/?from=chat"), await ask(
 
 def try_league(name, league, options):
     full = name.startswith("every page hidden")
-    (league / "league.toml").write_text(SETTINGS + (FULL if full else HOUSE if "house rules" in name else ""))
+    (league / "league.toml").write_text(SETTINGS + (FULL if full else HOUSE if "house rules" in name else '[pages]\nleague_news = false\n' if name == "four teams" else ""))
     env = {**os.environ, "LEAGUE_DIR": str(league), "RAW_DIR": str(league / "raw"), "DIST_DIR": str(league / "dist")}
     try:
         if options is None:  # its saved stats have to keep working when the pages change
