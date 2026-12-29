@@ -261,6 +261,10 @@ def try_themes(page, width):
                 const probe = document.body.appendChild(document.createElement("i")), of = v => { probe.style.color = `var(--${v})`; return getComputedStyle(probe).color };
                 const ratio = (a, b) => { const [x, y] = [lum(of(a)), lum(of(b))].sort((p, q) => q - p); return (x + .05) / (y + .05) };
                 const weak = [["ink", "bg"], ["ink", "card"], ["soft", "bg"], ["soft", "card"], ["fi", "frame"], ["fsi", "fs"], ["on-hot", "hot"], ["fi", "panel"], ["fm", "panel"]].filter(([a, b]) => ratio(a, b) < 4.4).map(p => p.join(" on "));
+                probe.className = "wkey";
+                const apart = (a, b) => Math.hypot(...rgb(of(a)).map((v, i) => v - rgb(of(b))[i]));
+                // A league's own two colors can be anything, even near black, so only the themes promise this
+                if (document.documentElement.dataset.look !== "league") for (const other of ["hot", "w2", "w3", "w4", "bg"]) if (apart("w1", other) < 35) weak.push("the wall's big weeks beside " + other);
                 const all = ["frame", "bg", "card", "ink", "hot"].map(of).join(); probe.remove(); return [all, weak] }""")
             if weak:
                 problems.append(f"the {name} theme in {scheme} at {width} wide is hard to read: {', '.join(weak)}")
