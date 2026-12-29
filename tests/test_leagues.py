@@ -160,6 +160,19 @@ def try_extras(page, tab, width):
             return rows.filter(r => !(Math.abs(shown[r.m] - r.rp) < .06) || window.STATS.seasons.find(s => s.y === y).weekly.left[r.m].some(x => x < 0)).map(r => r.m) }""", y)
         problems += [f"the points race in {tab} is wrong for {m}" for m in wrong]
         race = page.locator("section.on .race")
+        # Playing starts the race over, and the slider stops it on a week
+        weeks, finish = int(race.locator("input").get_attribute("max")), race.locator(".lanes").inner_text()
+        race.locator(".go").click()
+        page.wait_for_timeout(150)
+        if weeks > 1 and (race.locator(".go").inner_text() != "Pause" or race.locator(".lanes").inner_text() == finish):
+            problems.append(f"the points race in {tab} doesn't play")
+        race.locator("input").fill(str(weeks))
+        race.locator("input").dispatch_event("input")
+        if race.locator(".go").inner_text() != "Play" or race.locator(".lanes").inner_text() != finish:
+            problems.append(f"the points race in {tab} doesn't stop where the slider is")
+        led = page.evaluate("[...document.querySelectorAll('section.on .reign > div > span')].reduce((t, e) => t + +e.style.flexGrow, 0)")
+        if led != weeks:
+            problems.append(f"the points race in {tab} has a leader for {led} of {weeks} weeks")
         race.locator("[data-v=gap]").click()
         race.locator(".order button").last.click()
         before = race.locator(".wk").inner_text()
