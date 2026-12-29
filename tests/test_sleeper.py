@@ -9,6 +9,7 @@ Each league goes to stats.json twice: straight from the demo, and as Sleeper ans
 import copy
 import json
 import os
+import random
 import subprocess
 import sys
 import tempfile
@@ -18,6 +19,7 @@ from statistics import median
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 import house  # noqa: E402
+import lineup  # noqa: E402
 import sleeper  # noqa: E402
 
 LEAGUES = {"standard": ["--first", "2023"], "superflex": ["--first", "2024", "--teams", "12", "--shape", "superflex"],
@@ -288,8 +290,29 @@ def special_cases():
     return bool(out)
 
 
+def best_lineups():
+    """The quick way to the best lineup has to match trying every one."""
+    def every(players, spots):
+        if not spots:
+            return 0, 0
+        slot, rest = spots[0], spots[1:]
+        tries = [every(players, rest)]
+        for i, (pts, fits) in enumerate(players):
+            if slot in fits:
+                n, total = every(players[:i] + players[i + 1:], rest)
+                tries.append((n + 1, total + pts))
+        return max(tries)  # as many starters as possible, then the most points
+    rng, wrong = random.Random(5), 0
+    for _ in range(300):
+        slots = {s: rng.randint(0, 2) for s in rng.sample((0, 2, 4, 6, 3, 5, 23, 7), 3)}
+        players = [(rng.randint(-3, 30), set(lineup.FITS[rng.randint(1, 4)])) for _ in range(rng.randint(1, 6))]
+        wrong += lineup.best_lineup(players, slots) != every(players, [s for s, n in slots.items() for _ in range(n)])[1]
+    print(f"{'FAIL' if wrong else 'ok  '} best lineups" + (f"\n     {wrong} of 300 were not the best" if wrong else ""))
+    return bool(wrong)
+
+
 def main():
-    failed = special_cases()
+    failed = special_cases() + best_lineups()
     for name, options in LEAGUES.items():
         keepers, plays_median, results = name in ("keepers", "dynasty"), name == "plays the median", []
         with tempfile.TemporaryDirectory() as tmp:

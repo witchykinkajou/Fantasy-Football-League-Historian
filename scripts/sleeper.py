@@ -17,6 +17,9 @@ SLOTS = {"QB": 0, "RB": 2, "WR": 4, "TE": 6, "FLEX": 23, "SUPER_FLEX": 7, "REC_F
          "DEF": 16, "DL": 11, "LB": 10, "DB": 14, "IDP_FLEX": 15}
 NOT_LINEUP = {"BN", "IR", "TAXI"}
 BENCH = 20
+# Which of those slots each position can fill
+FITS = {"QB": [0, 7], "RB": [2, 3, 23, 7], "WR": [4, 3, 5, 23, 7], "TE": [6, 5, 23, 7], "K": [17], "DEF": [16],
+        "DL": [11, 15], "LB": [10, 15], "DB": [14, 15]}
 POSITIONS = {"QB": 1, "RB": 2, "WR": 3, "TE": 4, "K": 5, "DEF": 16}
 STATS = {"pass_yd": 3, "pass_td": 4, "pass_cmp": 1, "pass_att": 0, "rush_yd": 24, "rush_td": 25, "rush_att": 23,
          "rec_yd": 42, "rec_td": 43, "rec": 53, "idp_tkl_solo": 108}
@@ -164,7 +167,8 @@ class Season:
         p = self.people.get(pid) or {}
         name = p.get("full_name") or " ".join(x for x in (p.get("first_name"), p.get("last_name")) if x) or f"Player {pid}"
         return {"fullName": f"{name} D/ST" if p.get("position") == "DEF" else name,
-                "defaultPositionId": POSITIONS.get(p.get("position"), 99)}
+                "defaultPositionId": POSITIONS.get(p.get("position"), 99),
+                "eligibleSlots": sorted({s for x in p.get("fantasy_positions") or [p.get("position")] for s in FITS.get(x, ())})}
 
     def numbers(self, pid, week):
         line = self.stats.get(week, {}).get(pid) or {}

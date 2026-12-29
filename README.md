@@ -1,7 +1,8 @@
 # Fantasy Football League Historian
 
 Turn your fantasy football league into its own history website: champions, all-time standings, every score week by
-week, schedule swaps, GOAT sliders, a skill radar for every manager, draft steals and busts, waiver pickups, luck, rivalries, trades and career pages.
+week, a points race, points left on the bench, schedule swaps, GOAT sliders, a skill radar for every manager, draft
+steals and busts, waiver pickups, luck, rivalries, trades and career pages.
 
 Each league runs its own copy, free, on its own Cloudflare account. Nobody else holds your league's data or logins.
 
