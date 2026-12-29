@@ -357,8 +357,8 @@ def main():
         seasons.append({"y": season, "live": live, "through": done, "regular": max(w for p in range(1, regular + 1) for w in sched["matchupPeriods"][str(p)]), "end": status["finalScoringPeriod"],
                         "size": size, "rookies": rookies, "chop": chop,
                         "kept": elo.kept(held, rosters(f"roster{(reg_weeks or [1])[0]:02}")),
-                        "next": {"w": sched["matchupPeriods"][str(soon)][0], "games": [[name[g[s]["teamId"]] for s in ("home", "away")]
-                                                                                       for g in upcoming if g["matchupPeriodId"] == soon]} if soon else None,
+                        "next": {"w": sched["matchupPeriods"][str(soon)][0], "games": sorted(sorted(name[g[s]["teamId"]] for s in ("home", "away"))
+                                                                                             for g in upcoming if g["matchupPeriodId"] == soon)} if soon else None,
                         # Regular season points week by week, and what the best lineup would have added
                         "weekly": {"w": reg_weeks, "pts": {name[t]: [r2(weekly[t, w]) if (t, w) in weekly else None for w in reg_weeks] for t in name},
                                    "left": {name[t]: [bench.get((t, w)) for w in reg_weeks] for t in name}},
@@ -366,7 +366,7 @@ def main():
                         "extra": [{"w": x["game"], "m": name[x["team"]], "p": x["player"], "pts": x["points"], "rule": x["rule"]} for x in extra], "teams": in_playoffs, "champ": champ,
                         "toilet": None if live else last_place(config.get("last_place", {}), season, rows[-size:]),
                         "final": final_teams if decided else None})
-        held = rosters("latest")
+        held = rosters(f"roster{done:02}")
 
     ratings = elo.saved(seasons, games)
     for s in seasons:
