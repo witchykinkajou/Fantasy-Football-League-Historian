@@ -201,6 +201,25 @@ def try_extras(page, tab, width):
             page.locator(".elo svg").press("ArrowLeft")
             if name not in before or page.inner_text(".elo .read") == before:
                 problems.append(f"the ratings chart at {width} wide doesn't show {name} or answer the arrow keys")
+        # The leaderboard starts on current ratings, highest first, and every column sorts both ways
+        rows = lambda: page.evaluate("""() => { const t = document.querySelector("#etab table"), k = [...t.tHead.rows[0].cells].findIndex(c => c.ariaSort);
+            const end = window.STATS.seasons.at(-1).y, on = m => window.STATS.rows.some(r => r.m === m && r.y === end);
+            return [k, t.tHead.rows[0].cells[k].ariaSort, [...t.tBodies[0].rows].filter(r => k !== 1 || !/ in \\d{4}|\\nin/.test(r.cells[1].innerText)).map(r => k ? parseInt(r.cells[k].innerText) || 0 : r.cells[0].innerText.trim().toLowerCase()), t.tBodies[0].rows.length] }""")
+        k, way, _, count = rows()
+        if (k, way) != (1, "descending"):
+            problems.append("the Elo leaderboard doesn't start on current ratings, highest first")
+        for col in (1, 2, 3, 4, 0):
+            seen = []
+            for _ in range(2):
+                if not (col == 1 and not seen):  # it starts on this one
+                    page.locator(f"#etab [data-k='{col}']").click()
+                k, way, values, n = rows()
+                seen.append(way)
+                if k != col or n != count or (col and values != sorted(values, reverse=way == "descending")):
+                    problems.append(f"column {col} of the Elo leaderboard at {width} wide doesn't sort {way}")
+            if len(set(seen)) != 2:
+                problems.append(f"column {col} of the Elo leaderboard only sorts one way")
+        page.locator("#etab [data-k='1']").click()
     if tab == "#season":
         shown = page.evaluate("""() => { const s = window.STATS.seasons.at(-1), h = [...document.querySelectorAll("section.on h3")].map(e => e.textContent);
             return [h.includes("Power rankings"), !!s.next === h.some(t => t.endsWith(" odds")), document.querySelectorAll(".odds li").length === (s.next?.games.length || 0)] }""")
