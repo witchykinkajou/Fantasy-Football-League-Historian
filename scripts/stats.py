@@ -12,6 +12,7 @@ import sys
 from collections import Counter, defaultdict
 from statistics import median
 
+import elo
 from espn import NOT_STARTING, RAW, load, merge_log, saved_seasons, week_points, weeks, who_had_whom
 from house import add_house_rules, earned, house_rules, in_force, where_counted
 from league import Problem, account, folder, name_teams, owner_of, settings
@@ -126,6 +127,7 @@ def main():
     tiers, slot_order = {}, {}
     warnings, seasons, games, rows, stints = [], [], [], [], defaultdict(float)
     stint_weeks, starts, trades, picks, radar, quarterbacks = Counter(), Counter(), [], [], [], set()
+    held = {}  # {manager: player ids} at the end of the season before
     for season in years:
         league = load(season, "league")
         status, sched, slots = league["status"], league["settings"]["scheduleSettings"], lineup(league)
@@ -181,6 +183,13 @@ def main():
             adjusted[x["team"]] += x["points"]
             if kind_of_week[x["team"], x["week"]] == "regular":
                 adjusted_regular[x["team"]] += x["points"]
+
+        def rosters(file):
+            return {name[t["id"]]: {e["playerId"] for e in (t.get("roster") or {}).get("entries", [])} for t in load(season, file)["teams"]}
+        upcoming = [g for g in league["schedule"] if live and "home" in g and "away" in g and g.get("winner") not in ("HOME", "AWAY", "TIE")
+                    and min(sched["matchupPeriods"][str(g["matchupPeriodId"])]) > done
+                    and (g["matchupPeriodId"] <= regular or g.get("playoffTierType") == "WINNERS_BRACKET")]
+        soon = min((g["matchupPeriodId"] for g in upcoming), default=None)
 
         # Luck, regular season only
         expected, wins_available = Counter(), 0
@@ -347,6 +356,9 @@ def main():
                             for t, w in sorted(out_in.items(), key=lambda x: (x[1] or 0, weekly.get(x, 0))) if w and w <= done]}
         seasons.append({"y": season, "live": live, "through": done, "regular": max(w for p in range(1, regular + 1) for w in sched["matchupPeriods"][str(p)]), "end": status["finalScoringPeriod"],
                         "size": size, "rookies": rookies, "chop": chop,
+                        "kept": elo.kept(held, rosters(f"roster{(reg_weeks or [1])[0]:02}")),
+                        "next": {"w": sched["matchupPeriods"][str(soon)][0], "games": sorted(sorted(name[g[s]["teamId"]] for s in ("home", "away"))
+                                                                                             for g in upcoming if g["matchupPeriodId"] == soon)} if soon else None,
                         # Regular season points week by week, and what the best lineup would have added
                         "weekly": {"w": reg_weeks, "pts": {name[t]: [r2(weekly[t, w]) if (t, w) in weekly else None for w in reg_weeks] for t in name},
                                    "left": {name[t]: [bench.get((t, w)) for w in reg_weeks] for t in name}},
@@ -354,7 +366,11 @@ def main():
                         "extra": [{"w": x["game"], "m": name[x["team"]], "p": x["player"], "pts": x["points"], "rule": x["rule"]} for x in extra], "teams": in_playoffs, "champ": champ,
                         "toilet": None if live else last_place(config.get("last_place", {}), season, rows[-size:]),
                         "final": final_teams if decided else None})
+        held = rosters(f"roster{done:02}")
 
+    ratings = elo.saved(seasons, games)
+    for s in seasons:
+        s["elo"] = ratings[s["y"]]
     adds = sorted(((pts, *k[:3], stint_weeks[k]) for k, pts in stints.items() if k[3] == "ADD"), reverse=True)
     no_qb = [a for a in adds if (a[1], a[3]) not in quarterbacks]
     def pickups(found, n):

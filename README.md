@@ -1,8 +1,8 @@
 # Fantasy Football League Historian
 
-Turn your fantasy football league into its own history website: champions, all-time standings, every score week by
-week, a points race, points left on the bench, schedule swaps, GOAT sliders, a skill radar for every manager, draft
-steals and busts, waiver pickups, luck, rivalries, trades and career pages.
+Turn your fantasy football league into its own history website: champions, all-time standings, Elo ratings and win odds,
+every score week by week, a points race, points left on the bench, schedule swaps, GOAT sliders, a skill radar for every
+manager, draft steals and busts, waiver pickups, luck, rivalries, trades and career pages.
 
 Each league runs its own copy, free, on its own Cloudflare account. Nobody else holds your league's data or logins.
 
@@ -56,6 +56,11 @@ The site asks search engines not to list it, but anyone with the link can open i
 - **If you made your copy public,** GitHub turns off the weekly updates after 60 days without a change. Turn them back on
   in the Actions tab.
 
+**About the Elo ratings:** 1500 is always your league's average, and someone rated 100 points higher has a 64% chance to win.
+Each week compares a manager's score with the whole league's, and their own game counts for a quarter of it, so a lucky schedule
+doesn't help much. The site works out how many players stayed on their rosters between seasons, so ratings carry over more in
+dynasty and keeper leagues than in redraft ones. Chopped leagues use the weekly scores alone. `scripts/elo.py` has the details.
+
 **On Sleeper:** redraft, keeper, dynasty and chopped (guillotine) leagues work, including ones that also play the weekly
 median. In a dynasty league, rookie drafts are judged against the other players drafted. Names start out as Sleeper
 usernames, and managers get their Sleeper profile pictures. Sleeper sometimes rescores old games without updating its
@@ -104,8 +109,8 @@ npx wrangler deploy         # put it online, with Node.js installed
 | `.github/workflows/` | The setup form, the weekly update, and this project's own tests |
 | `tests/` | Made-up leagues of many shapes, run through everything |
 
-Run the tests with `uv run tests/test_leagues.py`, `uv run tests/test_sleeper.py`, `uv run tests/test_setup.py` and
-`uv run tests/test_latest.py`. When a change to `main` passes them all, the `release` branch moves to it, and that's where
+Run the tests with `uv run tests/test_leagues.py`, `uv run tests/test_sleeper.py`, `uv run tests/test_setup.py`,
+`uv run tests/test_latest.py` and `uv run tests/test_elo.py`. When a change to `main` passes them all, the `release` branch moves to it, and that's where
 every copy gets its updates.
 
 The themes in `site/themes.toml` follow the colors of community themes for Obsidian: [Minimal](https://github.com/kepano/obsidian-minimal),

@@ -31,7 +31,7 @@ DIST = Path(os.environ.get("DIST_DIR") or ROOT / "dist")
 WORKER = DIST.with_name("build")  # what src/worker.js needs. Not public.
 SITE = "https://this-site.invalid"  # the worker puts the real address here
 PHOTO_TYPES = {".jpg", ".jpeg", ".png", ".heic", ".heif", ".webp"}
-PAGES = ["home", "season", "press", "years", "all", "chop", "wall", "swap", "goat", "radar", "playoffs", "draft", "waivers", "luck", "rivals", "deals", "managers", "lore"]
+PAGES = ["home", "season", "press", "years", "all", "elo", "chop", "wall", "swap", "goat", "radar", "playoffs", "draft", "waivers", "luck", "rivals", "deals", "managers", "lore"]
 SOURCES = {"espn": "Records, scores and moves come from ESPN and are checked against its standings.",
            "sleeper": "Records, scores and moves come from Sleeper and are checked against its standings.",
            "demo": "This is a demo. Every person, player and score in it is made up."}
