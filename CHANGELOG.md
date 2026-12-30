@@ -3,14 +3,26 @@
 Every version of the project, newest first. Each one is also on the
 [releases page](https://github.com/witchykinkajou/Fantasy-Football-League-Historian/releases).
 
-## Next
+## 1.1.0
 
-- In dynasty leagues, the draft room now grades only rookie drafts, not the startup draft.
-- Rookie picks are graded by what players are worth today instead of points scored: the order a player was drafted at his
-  position, against where his value ranks among the players drafted with him. Values are from
-  [RosterAudit](https://rosteraudit.com).
-- Every rookie pick is listed, and managers are ranked by the value they gained.
-- The draft room has a page for every season's draft, in every kind of league. Pick a year at the top.
+A new draft room, with a page for every draft your league has had.
+
+**Dynasty leagues**
+
+- The draft room now looks only at rookie drafts. The startup draft had the whole NFL in it, so it's left out.
+- Picks are graded by what players are worth today instead of points scored: the order a player was drafted at his
+  position, against where his value ranks among the players drafted with him.
+- Every rookie pick is listed with its value, and managers are ranked by the value they gained.
+- Values come from real trades, by [RosterAudit](https://rosteraudit.com), and each update gets new ones.
+- Sleeper dynasty leagues are found on their own. On ESPN, set `dynasty = true` under `[league]` in `league/league.toml`.
+  That hasn't been tried with a real ESPN league yet.
+
+**Every league**
+
+- Each season's draft has its own page, with its steals, busts and best drafter. Pick a year at the top of the draft room.
+- Two-way players that Sleeper lists on defense now count at their offensive position.
+
+**If you already have a copy,** run **2. Update my league** in its Actions tab, or wait for the next scheduled update.
 
 ## 1.0.0
 
