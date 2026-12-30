@@ -32,6 +32,7 @@ LEAGUES = {
     "twenty teams, six in the playoffs": ["--teams", "20", "--first", "2024", "--playoffs", "6"],
     "matchups, with house rules": ["--first", "2024"],
     "nine teams, house rules, finished": ["--teams", "9", "--first", "2024", "--through", "99"],
+    "playoff spots by points": ["--teams", "12", "--first", "2025", "--playoffs", "6", "--through", "9"],
     "superflex": ["--teams", "12", "--shape", "superflex", "--first", "2023"],
     "every page hidden, everything else set": ["--first", "2024"],
     "chopped, nine weeks in": ["--first", "2024", "--teams", "16", "--chopped", "--through", "9"],
@@ -169,6 +170,9 @@ def try_extras(page, tab, width):
             const shown = Object.fromEntries([...box.querySelectorAll(".order button")].map(b => [b.dataset.m, +b.querySelector("b").textContent]));
             return rows.filter(r => !(Math.abs(shown[r.m] - r.rp) < .06) || window.STATS.seasons.find(s => s.y === y).weekly.left[r.m].some(x => x < 0)).map(r => r.m) }""", y)
         problems += [f"the points race in {tab} is wrong for {m}" for m in wrong]
+        wild = page.evaluate("y => (y ? window.STATS.seasons.find(s => s.y === y) : window.STATS.seasons.at(-1)).wild", y)
+        if bool(wild) != ("with the most points outside the top" in page.inner_text("section.on")):
+            problems.append(f"{tab} is wrong about playoff spots by points")
         race = page.locator("section.on .race")
         # Playing starts the race over, and the slider stops it on a week
         weeks, finish = int(race.locator("input").get_attribute("max")), race.locator(".lanes").inner_text()
@@ -471,7 +475,8 @@ console.log(JSON.stringify([await ask("/"), await ask("/?from=chat"), await ask(
 
 def try_league(name, league, options):
     full = name.startswith("every page hidden")
-    (league / "league.toml").write_text(SETTINGS + (FULL if full else HOUSE if "house rules" in name else '[pages]\nleague_news = false\n' if name == "four teams" else ""))
+    (league / "league.toml").write_text(SETTINGS + (FULL if full else HOUSE if "house rules" in name else '[pages]\nleague_news = false\n' if name == "four teams"
+                                                    else '[playoffs]\npoints_spots = 1\n' if name == "playoff spots by points" else ""))
     env = {**os.environ, "LEAGUE_DIR": str(league), "RAW_DIR": str(league / "raw"), "DIST_DIR": str(league / "dist")}
     try:
         if options is None:  # its saved stats have to keep working when the pages change

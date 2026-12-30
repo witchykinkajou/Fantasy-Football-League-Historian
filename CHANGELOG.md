@@ -7,6 +7,8 @@ Every version of the project, newest first. Each one is also on the
 
 - Name your copy whatever you want. The setup form gives your site the same name, so Cloudflare takes it without any
   extra steps. Copies that are already set up keep the name and address they have.
+- Leagues that give their last playoff spots to the teams with the most points can say so, with `points_spots` under
+  `[playoffs]` in `league/league.toml`. The seeds follow it all through the regular season.
 
 ## 1.1.0
 

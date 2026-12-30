@@ -15,7 +15,7 @@ from statistics import median
 import elo
 import values
 from espn import NOT_STARTING, RAW, load, merge_log, saved_seasons, week_points, weeks, who_had_whom
-from house import add_house_rules, earned, house_rules, in_force, where_counted
+from house import add_house_rules, earned, house_rules, in_force, points_spots, where_counted
 from league import Problem, account, folder, name_teams, owner_of, settings
 from lineup import left_on_bench
 
@@ -148,6 +148,7 @@ def main():
         if left_out:
             print(f"Note: {season} house rule points for {', '.join(x['player'] for x in left_out)} would turn around a playoff "
                   "game that was already played, so they don't count")
+        wild = points_spots(config, league, done)  # after the house rule points, which count here too
         weekly, kind_of_week, final, adjusted, adjusted_regular = {}, {}, None, Counter(), Counter()
         for g in league["schedule"]:
             span = sched["matchupPeriods"][str(g["matchupPeriodId"])]
@@ -376,7 +377,7 @@ def main():
                         "weekly": {"w": reg_weeks, "pts": {name[t]: [r2(weekly[t, w]) if (t, w) in weekly else None for w in reg_weeks] for t in name},
                                    "left": {name[t]: [bench.get((t, w)) for w in reg_weeks] for t in name}},
                         # w is the game's first week, the way games are listed
-                        "extra": [{"w": x["game"], "m": name[x["team"]], "p": x["player"], "pts": x["points"], "rule": x["rule"]} for x in extra], "teams": in_playoffs, "champ": champ,
+                        "extra": [{"w": x["game"], "m": name[x["team"]], "p": x["player"], "pts": x["points"], "rule": x["rule"]} for x in extra], "teams": in_playoffs, "wild": wild, "champ": champ,
                         "toilet": None if live else last_place(config.get("last_place", {}), season, rows[-size:]),
                         "final": final_teams if decided else None})
         held = rosters(f"roster{done:02}")

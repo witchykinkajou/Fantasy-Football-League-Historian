@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 import house  # noqa: E402
 import lineup  # noqa: E402
+from league import Problem  # noqa: E402
 import sleeper  # noqa: E402
 import values  # noqa: E402
 
@@ -318,6 +319,32 @@ def special_cases():
     return bool(out)
 
 
+def wild_cards():
+    """The last playoff spots can go to the most points. Teams 1 to 6 are seeded by record, and 5 has the most points."""
+    points, out = {1: 90, 2: 80, 3: 70, 4: 60, 5: 100, 6: 95}, []
+    for what, spots, done, more, right, count in (
+            ("off", 0, 1, {}, [1, 2, 3, 4, 5, 6], 0),
+            ("one spot", 1, 1, {}, [1, 2, 3, 5, 4, 6], 1),
+            ("two spots", 2, 1, {}, [1, 2, 5, 6, 3, 4], 2),
+            ("the regular season is over", 1, 2, {}, [1, 2, 3, 4, 5, 6], 0),
+            ("a chopped league", 1, 1, {"chopped": True}, [1, 2, 3, 4, 5, 6], 0)):
+        league = {"settings": {"scheduleSettings": {"matchupPeriodCount": 2, "matchupPeriods": {"1": [1], "2": [2], "3": [3]}, "playoffTeamCount": 4}},
+                  "teams": [{"id": t, "playoffSeed": t, "record": {"overall": {"pointsFor": p}}} for t, p in points.items()], **more}
+        got = house.points_spots({"playoffs": {"points_spots": spots}}, league, done), [t["id"] for t in sorted(league["teams"], key=lambda t: t["playoffSeed"])]
+        if got != (count, right):
+            out.append(f"{what}: got {got}")
+    for wrong in (5, -1, "1", True):
+        try:
+            house.points_spots({"playoffs": {"points_spots": wrong}}, league | {"chopped": False}, 1)
+            out.append(f"{wrong!r} was accepted")
+        except Problem:
+            pass
+    print(f"{'FAIL' if out else 'ok  '} playoff spots by points")
+    for p in out:
+        print("     " + p)
+    return bool(out)
+
+
 def best_lineups():
     """The quick way to the best lineup has to match trying every one."""
     def every(players, spots):
@@ -340,7 +367,7 @@ def best_lineups():
 
 
 def main():
-    failed = special_cases() + best_lineups() + rookie_values()
+    failed = special_cases() + wild_cards() + best_lineups() + rookie_values()
     for name, options in LEAGUES.items():
         keepers, plays_median, results = name in ("keepers", "dynasty"), name == "plays the median", []
         with tempfile.TemporaryDirectory() as tmp:
