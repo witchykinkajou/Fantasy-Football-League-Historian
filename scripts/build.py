@@ -31,7 +31,7 @@ DIST = Path(os.environ.get("DIST_DIR") or ROOT / "dist")
 WORKER = DIST.with_name("build")  # what src/worker.js needs. Not public.
 SITE = "https://this-site.invalid"  # the worker puts the real address here
 PHOTO_TYPES = {".jpg", ".jpeg", ".png", ".heic", ".heif", ".webp"}
-PAGES = ["home", "season", "press", "years", "all", "elo", "chop", "wall", "swap", "goat", "radar", "playoffs", "draft", "waivers", "luck", "rivals", "deals", "managers", "lore", "new"]
+PAGES = ["home", "season", "press", "years", "all", "elo", "chop", "wall", "swap", "goat", "radar", "playoffs", "winnings", "draft", "waivers", "luck", "rivals", "deals", "managers", "lore", "new"]
 SOURCES = {"espn": "Records, scores and moves come from ESPN and are checked against its standings.",
            "sleeper": "Records, scores and moves come from Sleeper and are checked against its standings.",
            "demo": "This is a demo. Every person, player and score in it is made up."}
@@ -215,8 +215,22 @@ def icon(name, main, hot):
     img.save(DIST / "icon.png")
 
 
+def prizes(config, seasons):
+    """{season: what each finish pays and what a season costs}, from [[winnings]]. A later entry wins over an earlier one."""
+    entries, out = config.get("winnings", []), {}
+    number = lambda n: type(n) in (int, float) and n >= 0
+    for entry in [entries] if isinstance(entries, dict) else entries:
+        pay, dues = entry.get("payouts"), entry.get("dues", 0)
+        if not isinstance(pay, list) or not pay or not all(map(number, pay)) or not number(dues):
+            raise Problem("Each [[winnings]] needs payouts, as numbers for 1st place, 2nd place and so on, like [700, 200, 100]. Dues are one number.")
+        for y in seasons:
+            if entry.get("from", 0) <= y <= entry.get("through", 9999):
+                out[y] = {"pay": pay, "dues": dues, "sign": str(entry.get("currency", "$"))}
+    return out
+
+
 # Settings the page needs, with a plain default for everything
-def page_settings(config, managers):
+def page_settings(config, managers, seasons):
     last, lore, pages = config.get("last_place", {}), config.get("lore", {}), config.get("pages", {})
     title = last.get("name", "Last place")
     known, rivalries = set(managers), []
@@ -235,8 +249,11 @@ def page_settings(config, managers):
         hide.append("lore")
     if not pages.get("press_box", False):
         hide.append("press")
+    winnings = prizes(config, seasons)
+    if not winnings:
+        hide.append("winnings")
     loser = f"{title[0].lower()}{title[1:]} loser" if "name" in last else "last-place finisher"
-    return {"rivalries": rivalries, "hide": hide, "commissioner": config["league"].get("commissioner", ""),
+    return {"rivalries": rivalries, "hide": hide, "winnings": winnings, "commissioner": config["league"].get("commissioner", ""),
             "last": {"name": title, "title": f"{title} loser" if "name" in last else title, "loser": loser, "icon": last.get("icon", "🚽")},
             "news": pages.get("league_news", True) is not False, "headlines": config.get("headlines", {}), "intros": config.get("intros", {}),
             "colors": manager_colors(config.get("colors", {}).get("managers", {}), managers),
@@ -259,7 +276,7 @@ def main():
     except FileNotFoundError:
         raise Problem(f"There is no stats.json in {folder()}. Run pull.py, check.py and stats.py first.") from None
     managers, first = stats["managers"], stats["seasons"][0]["y"]
-    page = page_settings(config, managers)
+    page = page_settings(config, managers, [s["y"] for s in stats["seasons"]])
     main_color, hot, on_hot = palette(config.get("colors", {}))
     colors = config.get("colors", {})
     # A league that picked its own two colors sees them first. The rest start with Flexoki.

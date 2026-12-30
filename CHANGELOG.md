@@ -3,6 +3,21 @@
 Every version of the project, newest first. Each one is also on the
 [releases page](https://github.com/witchykinkajou/Fantasy-Football-League-Historian/releases).
 
+## 1.4.0
+
+Your league's own rules: tiebreakers, the draft order, the consolation bracket and winnings. Each one is off until you turn
+it on in `league/league.toml`.
+
+- **Head-to-head tiebreaker.** Teams with the same record can be seeded by their games against each other, then points.
+- **Next draft order.** The season page follows who would pick where, by record, points or max points. On Sleeper it also
+  shows who holds each first-round pick after trades.
+- **Consolation bracket.** Season pages show who's in it, its games and its winner, and the Playoffs page lists every
+  winner. Add the prize if there is one.
+- **Winnings.** A new All time page ranks managers by the money they've won, and what's left after dues if you add them.
+
+**If you already have a copy,** there's nothing you have to do unless you want one of these.
+[Settings](https://github.com/witchykinkajou/Fantasy-Football-League-Historian/blob/main/docs/settings.md#ties) shows what to add.
+
 ## 1.3.0
 
 Playoff spots that go to the most points.

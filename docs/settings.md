@@ -98,6 +98,65 @@ points_spots = 1
 The standings follow it during the regular season. After that your site uses your platform's own seeds, so set the bracket
 there to match.
 
+## Ties
+
+To seed teams with the same record by the games they played against each other, then by points:
+
+```toml
+[standings]
+tiebreaker = "head_to_head"
+```
+
+If more than two teams are tied, all their games against each other count together. On ESPN this only changes the current
+regular season, because ESPN shares its real seeds after that. Sleeper doesn't, so there it also sets the seeds of past
+seasons.
+
+## Next draft order
+
+The season page can follow the order of the next draft. Teams that missed the playoffs pick first, then the playoff teams
+by finish, with the champion last:
+
+```toml
+[draft_order]
+missed_playoffs = "max_points"
+fifth_place_game = "winner_first"
+```
+
+`missed_playoffs` is how the teams that missed the playoffs are ordered, lowest first: `"record"`, `"points"` or
+`"max_points"`, which is what a manager's best lineup would have scored each week. Leave out `fifth_place_game` if the loser
+of that game picks before the winner. On Sleeper, the page also shows who holds each first-round pick after trades.
+
+## Consolation bracket
+
+```toml
+[consolation]
+seeding = "max_points"
+prize = "Pick 2.11"
+```
+
+Season pages then show the bracket for teams that missed the playoffs, and the Playoffs page lists its winners. `seeding`
+is `"record"`, `"points"` or `"max_points"`, highest first, and shows who would be in it before it starts. Add
+`from = 2024` if your league started it later. If a winner is missing or wrong, type the right one:
+
+```toml
+[consolation.results]
+2024 = "Sam"
+```
+
+## Winnings
+
+This adds a page that ranks managers by the money they've won. **Anyone with your site's link can see it.**
+
+```toml
+[[winnings]]
+payouts = [700, 200, 100]
+dues = 100
+```
+
+`payouts` are for 1st place, 2nd place and so on. `dues` is what a season costs each manager, and you can leave it out. If
+the amounts changed, add one `[[winnings]]` for each, with `from` and `through` seasons. For another currency, add
+`currency = "€"`.
+
 ## Lore, last place and headlines
 
 You can also add league stories and punishments, decide how last place works, reword the headlines, and hide pages you don't
