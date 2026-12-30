@@ -21,6 +21,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import house  # noqa: E402
 import lineup  # noqa: E402
 import sleeper  # noqa: E402
+import values  # noqa: E402
 
 LEAGUES = {"standard": ["--first", "2023"], "superflex": ["--first", "2024", "--teams", "12", "--shape", "superflex"],
            "defense, six in the playoffs": ["--first", "2024", "--teams", "12", "--shape", "defense", "--playoffs", "6"],
@@ -34,6 +35,33 @@ HOUSE = '[[house_rules]]\nposition = "QB"\nstat = "pass_touchdown"\npoints = 10\
 SLOT = {n: s for s, n in sleeper.SLOTS.items()}
 POSITION = {n: p for p, n in sleeper.POSITIONS.items()}
 STAT = {str(n): s for s, n in sleeper.STATS.items()}
+
+
+def rookie_values():
+    """Grading by hand: three RBs and two WRs, a player nobody lists any more, and names spelled two ways."""
+    data = {"source": "x", "url": "x", "date": "2026-01-01", "players": [
+        {"name": "Old Hand", "pos": "RB", "one": 9000, "two": 9500}, {"name": "A.J. First", "pos": "RB", "one": 2000, "two": 1000},
+        {"name": "Second Jr.", "pos": "RB", "one": 5000, "two": 6000}, {"name": "Catch One", "pos": "WR", "one": 4000, "two": 4000}]}
+    drafted = [{"m": m, "p": p, "pos": pos, "d": d} for m, p, pos, d in (
+        ("Ann", "AJ First", "RB", 1), ("Bo", "Catch One", "WR", 1), ("Ann", "Second", "RB", 2), ("Bo", "Gone", "RB", 3), ("Bo", "Lost", "WR", 2))]
+    got = [(p["f"], p["now"], p["v"], p["g"]) for p in values.grade(drafted, values.Values(data, False))]
+    want = [(2, 3, 2000, -3000), (1, 1, 4000, 0), (1, 2, 5000, 3000), (3, None, 0, 0), (2, None, 0, 0)]
+    totals = {r["m"]: (r["n"], r["v"], r["g"]) for r in values.drafters(drafted)}
+    with tempfile.TemporaryDirectory() as tmp:
+        os.environ["LEAGUE_DIR"] = tmp
+        people = {str(i): {"full_name": f"Player {i}", "position": "WR"} for i in range(60)}
+        def broken():
+            raise OSError
+        values.download(people, True, get=broken)
+        nothing = values.saved({"QB": 1})
+        values.download(people, True, get=lambda: {**{str(i): {"sf": 100 + i, "1qb": 200 - i} for i in range(60)}, "attribution": "x"})
+        values.download(people, True, get=broken)  # the last ones stay
+        one, two = values.saved({"QB": 1}), values.saved({"QB": 1, "SFLEX": 1})
+        saved = nothing is None and one.of("", "WR", "0") == (200, 1) and two.of("", "WR", "0") == (100, 60) and two.of("Player 1", "WR", "99") == (0, None)
+        del os.environ["LEAGUE_DIR"]
+    good = saved and got == want and totals == {"Ann": (2, 7000, 0), "Bo": (3, 4000, 0)} and values.Values(data, True).of("AJ First", "RB") == (1000, 3)
+    print(f"{'ok  ' if good else 'FAIL'} rookie draft values" + ("" if good else f"\n     {got} {totals}"))
+    return not good
 
 
 def pretend(raw, plays_median, keepers, dynasty):
@@ -62,7 +90,7 @@ def pretend(raw, plays_median, keepers, dynasty):
         league = {"league_id": lid, "season": year, "status": "complete" if over else "in_season", "previous_league_id": before or "0",
                   "roster_positions": [SLOT[int(s)] for s in order] + ["BN"] * slots["20"], "scoring_settings": {"made_up": 1, "pass_yd": 0},
                   "settings": {"playoff_week_start": regular + 1, "playoff_teams": sched["playoffTeamCount"], "playoff_round_type": 0,
-                               "last_scored_leg": done, "league_average_match": int(plays_median)}}
+                               "last_scored_leg": done, "league_average_match": int(plays_median), "type": 2 if dynasty else 0}}
         if info["chopped"]:  # no playoffs in the settings, and no brackets
             league["settings"] = {"type": 3, "last_scored_leg": done}
         web[f"/league/{lid}"] = league
@@ -78,7 +106,7 @@ def pretend(raw, plays_median, keepers, dynasty):
             for t in info["teams"] for r in [records[t["id"]]]]
         # Week 1 picks made by a keeper league aren't in its draft
         picks = info["draftDetail"]["picks"]
-        web[f"/league/{lid}/drafts"] = [{"draft_id": f"D{year}", "start_time": 1}]
+        web[f"/league/{lid}/drafts"] = [{"draft_id": f"D{year}", "start_time": 1, "settings": {"player_type": 0, "rounds": 4 if dynasty and int(year) > 2024 else 15}}]
         web[f"/draft/D{year}/picks"] = [{"pick_no": p["overallPickNumber"], "round": p["roundId"], "roster_id": p["teamId"], "player_id": str(p["playerId"])}
                                         for p in picks if not (keepers and p["roundId"] <= 2) and not (dynasty and int(year) > 2024 and p["roundId"] > 4)]
         for name, wanted in (("winners_bracket", ("WINNERS_BRACKET",)), ("losers_bracket", ("LOSERS_CONSOLATION_LADDER",))):
@@ -146,7 +174,7 @@ def script(name, env, *args):
 def compare(a, b, keepers, plays_median):
     out = []
     # Draft rankings differ because the fake only has numbers for rostered players. Places below 2nd have no single right answer.
-    skip = {"now", "steals", "busts", "drafts", "pickups", "noqb"}
+    skip = {"dynasty", "yearly", "now", "steals", "busts", "drafts", "pickups", "noqb"}
     for x in (a, b):
         for r in x["rows"]:
             r["fin"] = r["fin"] if r["fin"] in (1, 2) else None
@@ -312,7 +340,7 @@ def best_lineups():
 
 
 def main():
-    failed = special_cases() + best_lineups()
+    failed = special_cases() + best_lineups() + rookie_values()
     for name, options in LEAGUES.items():
         keepers, plays_median, results = name in ("keepers", "dynasty"), name == "plays the median", []
         with tempfile.TemporaryDirectory() as tmp:
@@ -338,6 +366,8 @@ def main():
                     late = [p for p in results[1]["busts"] + results[1]["now"]["busts"] if p["y"] > 2024]
                     if not late or any(p["f"] > 40 for p in late):  # ranked among the 40 drafted, not the whole NFL
                         problems.append(f"rookie drafts are ranked wrong: {late}")
+                    if not results[1]["dynasty"] or any(p["y"] == 2024 for p in results[1]["steals"] + results[1]["busts"]):
+                        problems.append("the startup draft is graded")
                 for s in results[1]["seasons"]:
                     folder = Path(tmp) / "demo" / "raw" / str(s["y"])
                     problems += house_rule_problems(s, folder, whole["rows"]) if s["chop"] else matchup_problems(s, folder, whole, plays_median)

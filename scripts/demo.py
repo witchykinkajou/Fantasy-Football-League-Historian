@@ -14,6 +14,7 @@ import shutil
 from collections import Counter
 
 from espn import RAW
+from league import folder
 
 MANAGERS = ["Avery", "Blake", "Casey", "Devon", "Emery", "Frankie", "Gray", "Harper", "Indigo", "Jules", "Kai", "Logan",
             "Marlo", "Nico", "Oakley", "Parker", "Quinn", "Reese", "Sage", "Tatum", "Umber", "Vesper"]
@@ -308,6 +309,7 @@ def main():
     ap.add_argument("--shape", choices=SHAPES, default="standard")
     ap.add_argument("--playoffs", type=int, choices=(4, 6), default=4)
     ap.add_argument("--chopped", type=int, nargs="*", metavar="YEAR", help="no games: the lowest score goes home each week. Every season unless years are given")
+    ap.add_argument("--dynasty", action="store_true", help="everyone but the first season's draft is a four-round rookie draft")
     ap.add_argument("--through", type=int, default=15, help="last finished week of the newest season")
     ap.add_argument("--seed", type=int, default=11)
     ap.add_argument("--usernames", action="store_true", help="managers go by long usernames")
@@ -326,7 +328,15 @@ def main():
         out.mkdir(parents=True)
         season = Season(rng, year, list(owners), o.shape, 14, o.playoffs, o.through if year == o.last else 99, skills,
                         o.chopped is not None and (not o.chopped or year in o.chopped))
-        season.play(lambda name, data: (out / f"{name}.json").write_text(json.dumps(data)))
+        def save(name, data):
+            if o.dynasty and name == "league":
+                data["dynasty"], picks = True, data["draftDetail"]["picks"]
+                data["draftDetail"]["picks"] = [{**p, "rookieDraft": year > o.first} for p in picks if year == o.first or p["roundId"] <= 4]
+            (out / f"{name}.json").write_text(json.dumps(data))
+        season.play(save)
+    if o.dynasty:  # a few players have no value left
+        (folder() / "values.json").write_text(json.dumps({"source": "Made-up values", "url": "https://example.com", "date": "2026-12-29", "players": [
+            {"name": x["name"], "pos": x["pos"], "one": round(x["skill"] * 4000), "two": round(x["skill"] * 5000)} for x in season.pool.values() if x["skill"] > 0.4]}))
     print(f"Made up {o.teams} teams, {o.first} to {o.last}, in {RAW}")
 
 
