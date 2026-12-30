@@ -51,6 +51,7 @@ The themes follow the colors of community themes for Obsidian: [Minimal](https:/
 [Things](https://github.com/colineckert/obsidian-things), [Catppuccin](https://github.com/catppuccin/obsidian),
 [Rosé Pine](https://github.com/sspaeti/obsidian_rose_pine), [Everforest](https://github.com/0xglitchbyte/obsidian_everforest),
 [Flexoki](https://github.com/kepano/flexoki-obsidian) and [Tokyo Night](https://github.com/tcmmichaelb139/obsidian-tokyonight).
+This project isn't connected with or endorsed by Obsidian.
 
 ## Photos
 
