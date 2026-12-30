@@ -40,6 +40,7 @@ def main():
         found = [line.strip() for line in text.splitlines() if line.strip().startswith(("PROBLEM:", "WARNING:"))]
         notes.append(f"⚠️ **{title}:** finished, with {len(found) or 'some'} things to look at" if look else f"✅ **{title}**")
         notes += [f"   - {line.partition(':')[2].strip()}" for line in found[:10]]
+        notes += [f"   - {line.replace('TEAM NUMBERS', 'Team numbers', 1)}" for line in text.splitlines() if line.startswith("TEAM NUMBERS")]
     notes.append("\nNothing on the site changed." if failed else "\nCloudflare puts this online a minute or two after it's saved, once your copy is connected.")
     if os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:

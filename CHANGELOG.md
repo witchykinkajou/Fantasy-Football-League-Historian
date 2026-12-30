@@ -3,12 +3,31 @@
 Every version of the project, newest first. Each one is also on the
 [releases page](https://github.com/witchykinkajou/Fantasy-Football-League-Historian/releases).
 
-## Next
+## 1.3.0
+
+Playoff spots that go to the most points.
+
+- Leagues that give their last playoff spots to the teams with the most points, whatever their record, can say so with
+  `points_spots` under `[playoffs]` in `league/league.toml`. The seeds follow it all through the regular season, and the
+  season page says who holds the spot.
+
+**If you already have a copy,** there's nothing you have to do unless your league has this rule.
+[Settings](https://github.com/witchykinkajou/Fantasy-Football-League-Historian/blob/main/docs/settings.md#playoff-spots-by-points)
+shows what to add.
+
+## 1.2.0
+
+An easier setup, with a new guide and any name you like.
 
 - Name your copy whatever you want. The setup form gives your site the same name, so Cloudflare takes it without any
   extra steps. Copies that are already set up keep the name and address they have.
-- Leagues that give their last playoff spots to the teams with the most points can say so, with `points_spots` under
-  `[playoffs]` in `league/league.toml`. The seeds follow it all through the regular season.
+- The [setup guide](https://github.com/witchykinkajou/Fantasy-Football-League-Historian#set-up-your-league) is new, with a
+  check at the end of every step and fixes for common problems.
+- Settings, the press box and the developer notes have their own pages in `docs`.
+- Setup and update runs list every team's number, which you need when you change a manager's name.
+
+**If you already have a copy,** there's nothing you have to do. Run **2. Update my league** in its Actions tab, or wait for
+the next scheduled update.
 
 ## 1.1.0
 
