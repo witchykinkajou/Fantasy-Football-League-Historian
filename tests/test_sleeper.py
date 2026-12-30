@@ -174,7 +174,7 @@ def script(name, env, *args):
 def compare(a, b, keepers, plays_median):
     out = []
     # Draft rankings differ because the fake only has numbers for rostered players. Places below 2nd have no single right answer.
-    skip = {"dynasty", "now", "steals", "busts", "drafts", "pickups", "noqb"}
+    skip = {"dynasty", "yearly", "now", "steals", "busts", "drafts", "pickups", "noqb"}
     for x in (a, b):
         for r in x["rows"]:
             r["fin"] = r["fin"] if r["fin"] in (1, 2) else None

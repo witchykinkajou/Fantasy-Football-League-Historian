@@ -237,6 +237,26 @@ def try_extras(page, tab, width):
             problems.append(f"{tab} counts the startup draft")
         if valued and picks and tab.endswith("/now") and page.locator("section.on [data-pane=now] tbody tr").count() != picks:
             problems.append(f"{tab} at {width} wide doesn't list all {picks} picks")
+    if tab == "#draft":
+        # Every past draft has a full page of its own
+        drafts = page.evaluate("""() => { const S = window.STATS; return S.seasons.filter(s => S.yearly && (!S.dynasty || s.rookies)).map(s => [s.y,
+            S.yearly[s.y].steals[0]?.p, S.rookie ? S.rookie.picks.filter(p => p.y === s.y).length : 0]) }""")
+        links = page.locator("section.on .which a:visible")
+        if links.count() != (len(drafts) + 1 if len(drafts) > 1 else 0):
+            problems.append(f"the draft room at {width} wide links to {links.count()} drafts, not {len(drafts)}")
+        for year, best, picks in drafts if len(drafts) > 1 else []:
+            page.locator(f"section.on .which a[href='#draft/{year}']:visible").click()
+            page.wait_for_function("y => document.querySelector('.which:not([hidden] *) [aria-current]')?.textContent === y", arg=str(year))
+            text = page.inner_text("section.on")
+            if (best and best not in text) or f"Best drafter in {year}" not in text and (picks or not dynasty):
+                problems.append(f"the {year} draft at {width} wide is missing its results")
+            if picks and page.locator("section.on [data-pane=year] tbody tr").count() != picks:
+                problems.append(f"the {year} draft at {width} wide doesn't list all {picks} picks")
+            problems += [f"the {year} draft at {width} wide shows {b}" for b in BROKEN if b in page.inner_text("body")]
+            if page.evaluate("document.documentElement.scrollWidth > innerWidth + 1"):
+                problems.append(f"the {year} draft is wider than a {width} screen")
+        page.evaluate("location.hash = '#draft'")
+        page.wait_for_selector("section.on [data-pane=all]")
     if tab == "#swap":
         # With their own schedule, everyone keeps the record their head-to-head games gave them
         wrong = page.evaluate("""() => { const y = +document.querySelector("#sy").value, won = {};

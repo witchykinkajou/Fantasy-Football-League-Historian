@@ -221,6 +221,7 @@ svg.weeks,svg.dots{display:block;width:100%;font-size:13px;font-variant-numeric:
 .ctl{display:flex;align-items:center;gap:16px;margin:16px 0 18px}.ctl .go{min-width:88px;justify-content:center}.ctl input{flex:1;height:44px;margin:0;accent-color:var(--bar);cursor:pointer}
 .leads{display:flex;flex-wrap:wrap;gap:12px 40px}.leads dt{font-size:14px;color:var(--soft)}.leads dd{font-weight:700}.leads .last{font-weight:500}
 .reign{margin-top:16px}.reign p{font-size:14px;color:var(--soft);margin:0 0 4px}.reign>div{display:flex}.reign small{flex:1;text-align:center;font-size:13px;color:var(--soft)}.reign>div>span{display:flex;align-items:center;justify-content:center;gap:7px;height:42px;overflow:hidden;background:var(--mc);color:#fff;font-size:14px;box-shadow:inset -2px 0 var(--card)}.reign>div>span:first-child{border-radius:10px 0 0 10px}.reign>div>span:last-child{border-radius:0 10px 10px 0;box-shadow:none}.reign>div>span:only-child{border-radius:10px}.reign .av{margin:0;width:24px;height:24px;border-radius:50%;box-shadow:0 0 0 1.5px #fff}.reign b{overflow:hidden;white-space:nowrap}
+.which{margin:16px 0 20px;overflow-x:auto;scrollbar-width:none}.which a{flex:none;display:grid;place-items:center;border-radius:11px;color:var(--soft);font-size:15px;font-weight:600;min-height:44px;padding:0 16px;text-decoration:none}.which a[aria-current]{background:var(--btn);color:#fff}
 .race .seg{background:var(--bg)}.race svg{touch-action:pan-y;cursor:crosshair}
 /* Elo ratings: the odds for the next games, and the chart with a strip under it for who was first */
 .odds{list-style:none;margin:0;padding:0;display:grid;gap:18px 40px}@media(min-width:1000px){.odds{grid-template-columns:1fr 1fr}}.odds li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px 14px}.odds span{overflow-wrap:anywhere}.odds li>span{display:flex;align-items:center;font-weight:600;line-height:1.25}.odds li>span+span{flex-direction:row-reverse;text-align:right}.odds li>span+span .av{margin:0 0 0 9px}
@@ -339,29 +340,41 @@ const now=S.seasons.at(-1),NY=now.y,soFar=now.live?`through week ${now.through}`
 const spans=(ss,f,label)=>{const runs=[];for(const s of ss){const v=f(s),r=runs.at(-1);r&&r.v===v?r.to=s.y:runs.push({v,from:s.y,to:s.y})}
   return`${label}: ${runs.map((r,i)=>r.v+(runs.length<2?'':i===runs.length-1?` from ${r.from}`:i===0?` through ${r.to}`:r.from===r.to?` in ${r.from}`:` from ${r.from} to ${r.to}`)).join(', ')}.`};
 const views=(latest,all)=>`<div data-pane="now">${latest}</div><div data-pane="all" hidden>${all}</div>`;
-const nowBars=(k,show=f1)=>bars(by(nowRows,r=>r[k]/r.g).map(r=>({m:r.m,v:r[k]/r.g,n:r[k]})),x=>x.v,show,x=>f0(x.n)+' total');
-const moved=p=>`${esc(p.m)}, round ${p.r}. Drafted ${p.pos}${p.d}, ${VAL||now.live?'now':'finished'} ${rkIn(p)}`;
+const nowBars=k=>yearBars(NY,k),yearBars=(y,k,show=f1)=>bars(by(S.rows.filter(r=>r.y===y),r=>r[k]/r.g).map(r=>({m:r.m,v:r[k]/r.g,n:r[k]})),x=>x.v,show,x=>f0(x.n)+' total');
+const moved=p=>`${esc(p.m)}, round ${p.r}. Drafted ${p.pos}${p.d}, ${VAL||Sy(p.y).live?'now':'finished'} ${rkIn(p)}`;
 const pickupList=(a,y)=>`<ul class="list">${a.map(p=>`<li><b>${esc(p.p)}</b><strong>${f1(p.pts)}</strong><span>${esc(p.m)}, ${y?p.y+', ':''}${p.n} starts</span></li>`).join('')}</ul>`;
 const [bestPick]=S.now.steals,[worstPick]=S.now.busts,[bestAdd]=S.now.pickups,[bestNoQb]=S.now.noqb;
 const added=(p,y)=>`${esc(p.m)}${y?`, ${p.y}`:''}, ${f1(p.pts)} points in ${p.n} starts`;
 const pickupPair=(a,b,y)=>`<dl class="facts pair">${pfact('Best pickup',a[0],p=>added(p,y))}${pfact('Best non-quarterback',b[0],p=>added(p,y))}</dl>`;
 const pickupLists=(a,b,y)=>`<div class="two"><div><h3>Best pickups</h3>${pickupList(a,y)}</div><div><h3>Best without quarterbacks</h3>${pickupList(b,y)}</div></div>`;
 const tierText=`top ${S.tier.QB} QB, ${S.tier.RB} RB, ${S.tier.WR} WR or ${S.tier.TE} TE`;
-const pickList=a=>`<ul class="list">${a.map(p=>`<li><b>${esc(p.p)}</b><strong>${p.pos}${p.d} to ${rk(p)}</strong><span>${esc(p.m)}, ${p.y===NY?'':p.y+', '}round ${p.r}</span></li>`).join('')}</ul>`;
+const pickList=(a,y=NY)=>`<ul class="list">${a.map(p=>`<li><b>${esc(p.p)}</b><strong>${p.pos}${p.d} to ${rk(p)}</strong><span>${esc(p.m)}, ${p.y===y?'':p.y+', '}round ${p.r}</span></li>`).join('')}</ul>`;
 // The draft room of a dynasty league. The startup draft had the whole NFL in it, so only rookie drafts count.
+// Every draft has a page of its own: #draft/2025
+const YEARLY=S.yearly||{[NY]:S.now},DRAFTS=S.seasons.filter(s=>YEARLY[s.y]&&(!S.dynasty||s.rookies)).map(s=>s.y).reverse();let DRAFT;
+const draftYears=at=>DRAFTS.length<2?'':`<nav class="seg which" aria-label="Pick a draft">${[['All time','#draft'],...DRAFTS.map(y=>[y,'#draft/'+y])].map(([t,h])=>`<a href="${h}"${t===(at||'All time')?' aria-current="page"':''}>${t}</a>`).join('')}</nav>`;
 const rookieRoom=()=>{
-  const none=`<p>Only rookie drafts are graded, because the startup draft had the whole NFL in it. This page fills in after the first one.</p>`,ps=VAL?VAL.picks:[],yrs=[...new Set(ps.map(p=>p.y))],ever=VAL?VAL.all.map(r=>({...r,years:C.find(c=>c.m===r.m).years})):[],
+  const none=`<p>Only rookie drafts are graded, because the startup draft had the whole NFL in it. This page fills in after the first one.</p>`,ps=VAL?VAL.picks:[],ever=VAL?VAL.all.map(r=>({...r,years:C.find(c=>c.m===r.m).years})):[],
     from=VAL?`<p class="note">Values are from <a href="${esc(VAL.url)}">${esc(VAL.source)}</a> on ${esc(new Date(VAL.date+'T12:00').toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'}))}. Players it no longer lists count as 0.</p>`:'',
     how=VAL?'The order a player was drafted at his position, against where his value ranks at that position today among the players drafted with him.':'The order a player was drafted at his position, against where he ranks in points among the players drafted with him.',
-    lists=(a,b)=>`<div class="two"><div><h3>Biggest steals</h3>${VAL?'<p class="note">Most value gained first.</p>':''}${a.length?pickList(a):'<p>None yet.</p>'}</div><div><h3>Biggest busts</h3>${VAL?'<p class="note">Most value lost first.</p>':''}${b.length?pickList(b):'<p>None yet.</p>'}</div></div>`,
+    lists=(a,b,y)=>`<div class="two"><div><h3>Biggest steals</h3>${VAL?'<p class="note">Most value gained first.</p>':''}${a.length?pickList(a,y):'<p>None yet.</p>'}</div><div><h3>Biggest busts</h3>${VAL?'<p class="note">Most value lost first.</p>':''}${b.length?pickList(b,y):'<p>None yet.</p>'}</div></div>`,
     who2=(rows,all)=>`<p class="note">Value gained or lost on each pick. The third RB drafted is compared with the third most valuable RB of that draft.</p>`+diffs(rows,r=>r.g/r.n,r=>`${r.n} pick${r.n===1?'':'s'}`,all,sk),
     pick1=p=>p?`${esc(p.p)}<br><small>${esc(p.m)}, ${p.pos}${p.d} to ${rk(p)}</small>`:'None',
     best=(y,s)=>by(ps.filter(p=>p.y===y&&p.g*s>0&&(p.d-p.f)*s>0),p=>p.g*s)[0];
-  return views(!now.rookies?`<h2>No rookie draft in ${NY}</h2>${none}`:`<h2>${bestPick?`${esc(bestPick.p)} is the steal of the ${NY} rookie draft`:`The ${NY} rookie draft`}</h2><p>${how}</p>
-  <dl class="facts pair">${pfact('Best pick',bestPick,moved)}${pfact('Worst pick',worstPick,moved)}</dl>${lists(S.now.steals,S.now.busts)}`+
-    (VAL?`<h3>Best drafter in ${NY}</h3>${who2(VAL.now,1)}<h3>Every pick</h3>`+table(['Player','Drafted','Now','In all of dynasty','Value'],ps.filter(p=>p.y===NY).map(p=>[`${esc(p.p)}<br><small>Pick ${p.o}, ${esc(p.m)}</small>`,p.pos+p.d,p.v?rk(p):'',p.now?p.pos+p.now:'',f0(p.v)]))+from:''),
-  !S.seasons.some(s=>s.rookies)?`<h2>No rookie drafts yet</h2>${none}`:`<h2>${vet(ever)[0]?.g>0?`${esc(vet(ever)[0].m)} drafts rookies best`:'Rookie drafts'}</h2><p>${how} Only rookie drafts count, not the startup draft.</p>`+
-    (VAL?who2(ever)+vetNote:'')+lists(S.steals,S.busts)+(VAL?`<h3>Draft by draft</h3>`+table(['Draft','Best pick','Worst pick'],yrs.map(y=>[y,pick1(best(y,1)),pick1(best(y,-1))]))+from:''))};
+  const year=y=>{const {steals,busts}=YEARLY[y]||{steals:[],busts:[]};return!Sy(y).rookies?`<h2>No rookie draft in ${y}</h2>${none}${draftYears(y)}`:`<h2>${steals[0]?`${esc(steals[0].p)} is the steal of the ${y} rookie draft`:`The ${y} rookie draft`}</h2><p>${how}</p>${draftYears(y)}
+  <dl class="facts pair">${pfact('Best pick',steals[0],moved)}${pfact('Worst pick',busts[0],moved)}</dl>${lists(steals,busts,y)}`+
+    (VAL?`<h3>Best drafter in ${y}</h3>${who2(VAL.years[y],1)}<h3>Every pick</h3>`+table(['Player','Drafted','Now','In all of dynasty','Value'],ps.filter(p=>p.y===y).map(p=>[`${esc(p.p)}<br><small>Pick ${p.o}, ${esc(p.m)}</small>`,p.pos+p.d,p.v?rk(p):'',p.now?p.pos+p.now:'',f0(p.v)]))+from:'')};
+  return{year,all:()=>!DRAFTS.length?`<h2>No rookie drafts yet</h2>${none}`:`<h2>${vet(ever)[0]?.g>0?`${esc(vet(ever)[0].m)} drafts rookies best`:'Rookie drafts'}</h2><p>${how} Only rookie drafts count, not the startup draft.</p>${draftYears()}`+
+    (VAL?who2(ever)+vetNote:'')+lists(S.steals,S.busts)+(VAL?`<h3>Draft by draft</h3>`+table(['Draft','Best pick','Worst pick'],DRAFTS.map(y=>[`<a href="#draft/${y}">${y}</a>`,pick1(best(y,1)),pick1(best(y,-1))]))+from:'')}};
+// Every other league's draft room
+const draftRoom=()=>({year:y=>{const s=Sy(y),{steals,busts}=YEARLY[y]||{steals:[],busts:[]},is=s.live?'ranks there now':'finished there';
+  return`<h2>${steals[0]?`${esc(steals[0].p)} ${s.live||y===NY?'is':'was'} the pick of ${y}`:`The ${y} ${s.rookies?'rookie ':''}draft`}</h2><p>${y} draft, ${s.live?`through week ${s.through}`:'the full season'}. Best and worst go by the order a player was drafted at his position against where he ${is}${s.rookies?', among the players drafted':''}.</p>${draftYears(y)}
+  <dl class="facts pair">${pfact('Best pick',steals[0],moved)}${pfact('Worst pick',busts[0],moved)}</dl>
+  <div class="two"><div><h3>Biggest steals</h3><p class="note">${s.rookies?'Ranked against the other players drafted.':`Has to rank as a starter${y===NY?`: ${tierText}`:' in that season’s lineups'}.`}</p>${pickList(steals,y)}</div><div><h3>Biggest busts</h3><p class="note">First five rounds only. Injuries count, sorry.</p>${pickList(busts,y)}</div></div>
+  <h3>Best drafter in ${y}</h3><p class="note">Points a game from players a manager drafted, counted only while in that manager’s starting lineup.</p>`+yearBars(y,'dr')},
+  all:()=>`<h2>${esc(by(vet(tw),c=>c.d)[0].m)} drafts best</h2><p>Points a game from players a manager drafted, counted only while they were in that manager’s starting lineup.</p>${draftYears()}`+
+  bars(by(tw,c=>c.d),c=>c.d,f1,c=>f0(c.dr)+' total')+vetNote+`<h3>Season by season</h3>`+seasonBest('dr')+liveNote+
+  `<div class="two"><div><h3>Biggest steals</h3><p class="note">Finished seasons only. Order drafted at the position, then where he finished. Has to finish as a starter: ${tierText}.${rookieNote}</p>${pickList(S.steals)}</div><div><h3>Biggest busts</h3><p class="note">Same measure, first five rounds only. Injuries count, sorry.${rookieNote}</p>${pickList(S.busts)}</div></div>`});
 const tw=C.map(c=>({...c,d:c.dr/c.g,a:c.ad/c.g,x:c.tr/c.g,po:c.pg?c.pp/c.pg-c.hp/c.hg:0,lk:c.w-c.xw})),played=a=>a.filter(c=>c.hg);
 // A few weeks can beat years, so leaders need three seasons.
 const vet=a=>a.filter(enough),vetNote=MIN>1?`<p class="note">The highlighted bar is the leader among managers with at least ${NUM} seasons.</p>`:'';
@@ -680,13 +693,7 @@ playoffs:['Playoffs',()=>`<h2>${say('playoffs','Who shows up in the playoffs')}<
   diffs(by(played(tw),c=>c.po),c=>c.po,c=>`${c.pg} wks`)+vetNote+`<h3>Championship bracket records</h3>`+
   table(['Manager','Record','Titles','Lost finals','Trips'],by(played(C).map(c=>({...c,won:c.titles.filter(y=>!chopOf(y)).length})),c=>c.won*100+c.b.w-c.b.l).map(c=>[esc(c.m),rec(c.b),c.won,past.filter(s=>s.final?.includes(c.m)&&s.champ!==c.m).length,c.trips]),'rank')+
   `<p class="note">${spans(S.seasons.filter(s=>!s.chop),s=>`${s.regular+1} to ${s.end}`,'Playoff weeks')}</p>`],
-draft:['Draft room',()=>S.dynasty?rookieRoom():views(`<h2>${bestPick?`${esc(bestPick.p)} is the pick of ${NY}`:`The ${NY} ${now.rookies?'rookie ':''}draft`}</h2><p>${NY} draft, ${soFar}. Best and worst go by the order a player was drafted at his position against where he ranks there now${now.rookies?', among the players drafted':''}.</p>
-  <dl class="facts pair">${pfact('Best pick',bestPick,moved)}${pfact('Worst pick',worstPick,moved)}</dl>
-  <div class="two"><div><h3>Biggest steals</h3><p class="note">${now.rookies?'Ranked against the other players drafted.':`Has to rank as a starter: ${tierText}.`}</p>${pickList(S.now.steals)}</div><div><h3>Biggest busts</h3><p class="note">First five rounds only. Injuries count, sorry.</p>${pickList(S.now.busts)}</div></div>
-  <h3>Best drafter in ${NY}</h3><p class="note">Points a game from players a manager drafted, counted only while in that manager’s starting lineup.</p>`+nowBars('dr'),
-  `<h2>${esc(by(vet(tw),c=>c.d)[0].m)} drafts best</h2><p>Points a game from players a manager drafted, counted only while they were in that manager’s starting lineup.</p>`+
-  bars(by(tw,c=>c.d),c=>c.d,f1,c=>f0(c.dr)+' total')+vetNote+`<h3>Season by season</h3>`+seasonBest('dr')+liveNote+
-  `<div class="two"><div><h3>Biggest steals</h3><p class="note">Finished seasons only. Order drafted at the position, then where he finished. Has to finish as a starter: ${tierText}.${rookieNote}</p>${pickList(S.steals)}</div><div><h3>Biggest busts</h3><p class="note">Same measure, first five rounds only. Injuries count, sorry.${rookieNote}</p>${pickList(S.busts)}</div></div>`)],
+draft:['Draft room',()=>{DRAFT=S.dynasty?rookieRoom():draftRoom();return views(DRAFT.year(NY),DRAFT.all())+'<div data-pane="year" hidden></div>'}],
 waivers:['Waiver wire',()=>views(`<h2>${bestAdd?`${esc(bestAdd.p)} is the pickup of ${NY}`:`Pickups in ${NY}`}</h2><p>${NY} season, ${soFar}. Pickups are ranked by points scored in the starting lineup of the manager who added him off waivers or free agency.</p>
   ${pickupPair(S.now.pickups,S.now.noqb)}${pickupLists(S.now.pickups,S.now.noqb)}
   <h3>Best on the wire in ${NY}</h3><p class="note">Points a game from added players while in the starting lineup.</p>`+nowBars('ad'),
@@ -875,7 +882,8 @@ $('#gcopy').onclick=async e=>{const b=e.currentTarget;history.replaceState(null,
 const press=keys.includes('press')?PRESS({L,S,esc,$,av}):null;if(press){press.start($('#s-press'));$('#desklinks').hidden=false}
 const show=first=>{const [h,...rest]=location.hash.slice(1).split('/'),id=(s=>{try{return decodeURIComponent(s)}catch{return s}})(rest.join('/')),k=press&&(h==='write'||h==='desk')?'press':keys.includes(h)?h:'home';if(k==='press')press.route(h,id);
   const latest=id==='now'&&!!$('#s-'+k+' [data-pane]'),route=['radar','wall'].includes(k)&&id==='now'||latest?k+'/now':k,tab=TABS.find(x=>x.ks.includes(route))||TABS[0];
-  for(const e of document.querySelectorAll('#s-'+k+' [data-pane]'))e.hidden=(e.dataset.pane==='now')!==latest;
+  const oneDraft=k==='draft'&&DRAFTS.includes(+id),pane=latest?'now':oneDraft?'year':'all';if(oneDraft){$('#s-draft [data-pane=year]').innerHTML=DRAFT.year(+id)}
+  for(const e of document.querySelectorAll('#s-'+k+' [data-pane]'))e.hidden=e.dataset.pane!==pane;
   if(k==='season')season(NY,$('#nowseason'),'');if(k==='radar'){R.y=route==='radar'?'all':String(NY);$('#ry').value=R.y;drawRadar()}
   if(k==='wall')drawWall(route==='wall'?undefined:NY);if(k==='goat'){dial=/^\d+(-\d+){4}$/.test(id)?id.split('-').map(n=>Math.min(10,+n)):[...START];drawGoat()}
   const m=k==='managers'&&S.managers.includes(id)?id:null,y=k==='years'&&Sy(+id)?+id:null;
@@ -885,7 +893,7 @@ const show=first=>{const [h,...rest]=location.hash.slice(1).split('/'),id=(s=>{t
   const spot=m?to(m):y?'#years/'+y:'#'+route,on=(a,yes)=>yes?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');
   $('#sub').hidden=tab.ks.length<2;$('#sub').innerHTML=tab.ks.map(k=>`<a href="#${k}">${pageName(k)}</a>`).join('');for(const a of document.querySelectorAll('#sub a'))on(a,a.hash==='#'+route);$('#sub [aria-current]')?.scrollIntoView({block:'nearest',inline:'center'});
   for(const a of document.querySelectorAll('#tabs a,#dock a'))on(a,a.hash==='#'+tab.ks[0]);for(const a of document.querySelectorAll('#pins a,#yearbar a'))on(a,a.getAttribute('href')===spot);
-  $('#yearbar [aria-current]')?.scrollIntoView({block:'nearest',inline:'nearest'});
+  $('section.on .which:not([hidden] *) [aria-current]')?.scrollIntoView({block:'nearest',inline:'center'});$('#yearbar [aria-current]')?.scrollIntoView({block:'nearest',inline:'nearest'});
   document.title=(m||(y?y+' season':k==='home'?'':`${pageName(route)}, ${tab.t.toLowerCase()}`))+(k==='home'?'':' · ')+document.querySelector('h1').textContent;
   fit();const part=id&&heading(k,id);point(k,id);if(part)part.scrollIntoView();else if(!first)scrollTo(0,0)};
 // What this browser has already seen. Someone's first visit starts with everything seen, so only what comes later is announced.

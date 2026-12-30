@@ -402,9 +402,11 @@ def main():
             return -p["g"]
     order = sorted({r["m"] for r in rows}, key=str.lower)
     now = seasons[-1]["y"]
+    # Each season's draft on its own
+    yearly = {y: {"steals": sorted((p for p in steals if p["y"] == y), key=lambda p: (gap(p), -p["pts"]))[:6],
+                  "busts": sorted((p for p in busts if p["y"] == y), key=lambda p: (-gap(p), p["o"]))[:6]} for y in years}
     out = {
-        "now": {"steals": sorted((p for p in steals if p["y"] == now), key=lambda p: (gap(p), -p["pts"]))[:6],
-                "busts": sorted((p for p in busts if p["y"] == now), key=lambda p: (-gap(p), p["o"]))[:6],
+        "now": {**yearly[now],
                 "pickups": pickups([a for a in adds if a[1] == now], 10),
                 "noqb": pickups([a for a in no_qb if a[1] == now], 10)},
         "seasons": seasons, "tier": tiers[now], "slots": [s for s in [*SLOTS.values(), *slot_order] if s in slot_order], "managers": order, "rows": rows, "games": games, "trades": trades, "radar": radar,
@@ -415,10 +417,11 @@ def main():
         "drafts": {m: {"steal": min((p for p in steals if p["m"] == m and p["y"] in graded), key=gap, default=None),
                        "bust": min((p for p in busts if p["m"] == m and p["y"] in graded), key=lambda p: -gap(p), default=None)}
                    for m in order},
-        "dynasty": dynasty,
+        "dynasty": dynasty, "yearly": yearly,
         # Rookie drafts by value: every pick, newest draft first, and how each manager has done
         "rookie": {**market.source, "picks": sorted(picks, key=lambda p: (-p["y"], p["o"])),
-                   "all": values.drafters(picks), "now": values.drafters([p for p in picks if p["y"] == now])} if market else None,
+                   "all": values.drafters(picks),
+                   "years": {y: values.drafters([p for p in picks if p["y"] == y]) for y in years}} if market else None,
     }
     for w in warnings:
         print("WARNING: " + w)

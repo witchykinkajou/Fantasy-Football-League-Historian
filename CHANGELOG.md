@@ -9,7 +9,8 @@ Every version of the project, newest first. Each one is also on the
 - Rookie picks are graded by what players are worth today instead of points scored: the order a player was drafted at his
   position, against where his value ranks among the players drafted with him. Values are from
   [RosterAudit](https://rosteraudit.com).
-- Every pick of the latest rookie draft is listed, and managers are ranked by the value they gained.
+- Every rookie pick is listed, and managers are ranked by the value they gained.
+- The draft room has a page for every season's draft, in every kind of league. Pick a year at the top.
 
 ## 1.0.0
 
