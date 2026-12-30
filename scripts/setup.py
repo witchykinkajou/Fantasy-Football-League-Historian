@@ -7,6 +7,8 @@
 The form's answers arrive as environment variables: PLATFORM, LEAGUE_ID, LEAGUE_NAME, FIRST_SEASON and SITE_URL.
 On your own computer, copying league/league.example.toml does the same job. Running this again only changes
 those answers, so anything else in the file stays.
+
+The first time, it also names the site after this copy on GitHub, because Cloudflare needs the two names to match.
 """
 import json
 import os
@@ -19,6 +21,8 @@ from espn import current_season, fetch, load_cookies
 from league import ROOT, Problem
 
 FILE = ROOT / "league" / "league.toml"
+CLOUDFLARE = ROOT / "wrangler.jsonc"
+DEFAULT_NAME = "league-history"
 START = """# Your league's settings. Everything you can change is explained in league.example.toml.
 # Saving a change here updates the site on its own.
 
@@ -65,7 +69,19 @@ def fill_in(text, answers):
     return f"{head}[league]\n{mine}{after}"
 
 
-def main(env=os.environ, file=FILE, find=look_up):
+def name_site(repository, file):
+    """Name the Cloudflare project after this copy, unless someone already picked a name. Returns the name it has now."""
+    text = file.read_text(encoding="utf-8")
+    now = re.search(r'(?m)^(\s*"name":\s*")([^"]*)"', text)
+    # Cloudflare takes lowercase letters, numbers and dashes, and the name has to fit in a web address
+    wanted = re.sub(r"[^a-z0-9]+", "-", repository.rpartition("/")[2].lower())[:63].strip("-")
+    if not now or not wanted or now[2] != DEFAULT_NAME:
+        return now[2] if now else ""
+    file.write_text(text[:now.start(2)] + wanted + text[now.end(2):], encoding="utf-8")
+    return wanted
+
+
+def main(env=os.environ, file=FILE, find=look_up, cloudflare=CLOUDFLARE):
     def answer(key):
         return (env.get(key) or "").strip()
     platform = answer("PLATFORM").lower()
@@ -76,7 +92,8 @@ def main(env=os.environ, file=FILE, find=look_up):
         raise Problem("The first season should be a year, like 2021.")
     if url and not re.fullmatch(r"https://[\w.-]+/?", url):
         raise Problem("The site address should look like https://league-history.your-name.workers.dev")
-    text = file.read_text(encoding="utf-8") if file.exists() else START
+    first_time = not file.exists()
+    text = START if first_time else file.read_text(encoding="utf-8")
     try:
         old = tomllib.loads(text).get("league", {}) if file.exists() else {}
     except tomllib.TOMLDecodeError as e:
@@ -98,6 +115,12 @@ def main(env=os.environ, file=FILE, find=look_up):
     file.write_text(fill_in(text, answers), encoding="utf-8")
     tomllib.loads(file.read_text(encoding="utf-8"))
     print(f"Saved the settings for {name}")
+    # Later runs leave the name alone, so a site that's already online keeps its address
+    if first_time and answer("GITHUB_REPOSITORY"):
+        site = name_site(answer("GITHUB_REPOSITORY"), cloudflare)
+        if site and answer("GITHUB_STEP_SUMMARY"):
+            with open(answer("GITHUB_STEP_SUMMARY"), "a", encoding="utf-8") as f:
+                f.write(f"✅ **Project name for Cloudflare:** `{site}`\n\n")
 
 
 if __name__ == "__main__":

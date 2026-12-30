@@ -3,6 +3,11 @@
 Every version of the project, newest first. Each one is also on the
 [releases page](https://github.com/witchykinkajou/Fantasy-Football-League-Historian/releases).
 
+## Next
+
+- Name your copy whatever you want. The setup form gives your site the same name, so Cloudflare takes it without any
+  extra steps. Copies that are already set up keep the name and address they have.
+
 ## 1.1.0
 
 A new draft room, with a page for every draft your league has had.

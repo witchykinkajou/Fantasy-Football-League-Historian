@@ -1,7 +1,7 @@
 #!/bin/sh
-# Used by the GitHub workflows: save the league folder, and a new version of the project if latest.py got one.
+# Used by the GitHub workflows: save the league folder, the site's name from the setup form, and a new version of the project if latest.py got one.
 set -e
-git add league
+git add league wrangler.jsonc
 if git diff --cached --quiet; then
   echo "Nothing changed."
   exit 0
