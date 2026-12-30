@@ -174,7 +174,7 @@ you're on. Issues are public, so leave out names and logins.
 
 ---
 
-Not connected with or endorsed by ESPN, Sleeper or Obsidian. Sleeper's data is free for non-commercial use only. Dynasty
+Not connected with or endorsed by ESPN or Sleeper. Sleeper's data is free for non-commercial use only. Dynasty
 player values come from [RosterAudit](https://rosteraudit.com). Theme credits are in
 [Settings and extras](docs/settings.md#colors-and-theme).
 MIT license.
