@@ -13,9 +13,10 @@ from collections import Counter, defaultdict
 from statistics import median
 
 import elo
+import offseason
 import values
 from espn import NOT_STARTING, RAW, load, merge_log, saved_seasons, week_points, weeks, who_had_whom
-from house import add_house_rules, earned, house_rules, in_force, points_spots, where_counted
+from house import add_house_rules, break_ties, earned, house_rules, in_force, points_spots, where_counted
 from league import Problem, account, folder, name_teams, owner_of, settings
 from lineup import left_on_bench
 
@@ -148,6 +149,7 @@ def main():
         if left_out:
             print(f"Note: {season} house rule points for {', '.join(x['player'] for x in left_out)} would turn around a playoff "
                   "game that was already played, so they don't count")
+        ties = break_ties(config, league, done)
         wild = points_spots(config, league, done)  # after the house rule points, which count here too
         weekly, kind_of_week, final, adjusted, adjusted_regular = {}, {}, None, Counter(), Counter()
         for g in league["schedule"]:
@@ -354,6 +356,15 @@ def main():
                          "trades": t["transactionCounter"]["trades"], "cost": cost[i]})
         if abs(sum(expected.values()) - wins_available) > 0.01:
             warnings.append(f"{season}: expected wins do not add up")
+        best = {t: sum(weekly[t, w] + (bench.get((t, w)) or 0) for w in reg_weeks if (t, w) in weekly) for t in name}
+        order = offseason.draft_order(config, league, done, live, best) if season == years[-1] else None
+        side = offseason.consolation(config, league, season, done, live, best)
+        if side:
+            typed = config["consolation"].get("results", {}).get(str(season))
+            side = {**side, "winner": typed or name.get(side["winner"]), "seeds": [[name[t], v] for t, v in side["seeds"]],
+                    "games": [{"w": sched["matchupPeriods"][str(g["matchupPeriodId"])][0], "a": name[g["home"]["teamId"]], "b": name[g["away"]["teamId"]],
+                               "pa": r2(g["home"]["totalPoints"]), "pb": r2(g["away"]["totalPoints"]), "over": g["winner"] in ("HOME", "AWAY", "TIE"),
+                               "win": name[g[g["winner"].lower()]["teamId"]] if g["winner"] in ("HOME", "AWAY") else None} for g in side["games"]]}
         final_teams = [name[final[s]["teamId"]] for s in ("home", "away")] if final else None
         decided = final and (champ or final["matchupPeriodId"] == max(map(int, sched["matchupPeriods"])))
         size = len(league["teams"])
@@ -377,7 +388,11 @@ def main():
                         "weekly": {"w": reg_weeks, "pts": {name[t]: [r2(weekly[t, w]) if (t, w) in weekly else None for w in reg_weeks] for t in name},
                                    "left": {name[t]: [bench.get((t, w)) for w in reg_weeks] for t in name}},
                         # w is the game's first week, the way games are listed
-                        "extra": [{"w": x["game"], "m": name[x["team"]], "p": x["player"], "pts": x["points"], "rule": x["rule"]} for x in extra], "teams": in_playoffs, "wild": wild, "champ": champ,
+                        "extra": [{"w": x["game"], "m": name[x["team"]], "p": x["player"], "pts": x["points"], "rule": x["rule"]} for x in extra], "teams": in_playoffs, "wild": wild, "ties": ties, "consol": side,
+                        "draft": order and {"by": config["draft_order"].get("missed_playoffs", "record"),
+                                            "picks": [{"m": name[p["team"]], "v": p["v"], "place": p["place"], "set": p["set"],
+                                                       "to": name.get(league.get("tradedFirsts", {}).get(str(p["team"])))} for p in order]},
+                        "champ": champ,
                         "toilet": None if live else last_place(config.get("last_place", {}), season, rows[-size:]),
                         "final": final_teams if decided else None})
         held = rosters(f"roster{done:02}")

@@ -33,6 +33,9 @@ LEAGUES = {
     "matchups, with house rules": ["--first", "2024"],
     "nine teams, house rules, finished": ["--teams", "9", "--first", "2024", "--through", "99"],
     "playoff spots by points": ["--teams", "12", "--first", "2025", "--playoffs", "6", "--through", "9"],
+    "league rules, regular season": ["--teams", "12", "--first", "2025", "--playoffs", "6", "--through", "9"],
+    "league rules, in the playoffs": ["--teams", "10", "--first", "2024", "--playoffs", "6", "--through", "15"],
+    "league rules, finished, long usernames": ["--teams", "12", "--first", "2024", "--playoffs", "6", "--through", "99", "--usernames"],
     "superflex": ["--teams", "12", "--shape", "superflex", "--first", "2023"],
     "every page hidden, everything else set": ["--first", "2024"],
     "chopped, nine weeks in": ["--first", "2024", "--teams", "16", "--chopped", "--through", "9"],
@@ -81,6 +84,23 @@ punishments = {2024 = "Wore the hat"}
 sections = [{title = "Draft night", text = "Somewhere"}]
 """
 HOUSE = '[[house_rules]]\nposition = "QB"\nstat = "pass_touchdown"\npoints = 10\ncalled = "Bonus <b>"\n'
+RULES = """[standings]
+tiebreaker = "head_to_head"
+[playoffs]
+points_spots = 1
+[draft_order]
+missed_playoffs = "max_points"
+fifth_place_game = "winner_first"
+[consolation]
+seeding = "max_points"
+prize = "Pick <b>"
+[[winnings]]
+payouts = [500, 100]
+[[winnings]]
+payouts = [700, 200.5, 100]
+dues = 100
+from = 2025
+"""
 BROKEN = ["undefined", "NaN", "Infinity", "[object", "{{"]
 
 
@@ -232,6 +252,20 @@ def try_extras(page, tab, width):
             return [h.includes("Power rankings"), !!s.next === h.some(t => t.endsWith(" odds")), document.querySelectorAll(".odds li").length === (s.next?.games.length || 0)] }""")
         if not all(shown):
             problems.append(f"the season page at {width} wide is missing its power rankings or the next games' odds")
+    if tab == "#season" or tab.startswith("#years/"):
+        text, want = page.inner_text("section.on"), page.evaluate("""() => { const s = window.STATS.seasons.find(s => s.y === (+location.hash.split("/")[1] || window.STATS.seasons.at(-1).y));
+            return [!!s.draft, !!s.consol, !!s.ties, s.draft?.picks.length, s.size] }""")
+        for on, heading in zip(want, ("Next draft order", "Consolation bracket", "games against each other, then points")):
+            if on != (heading in text):
+                problems.append(f"{tab} at {width} wide {'is missing' if on else 'shows'}: {heading}")
+        if want[0] and want[3] != want[4]:
+            problems.append(f"the next draft has {want[3]} picks for {want[4]} teams")
+    if tab == "#winnings":
+        # Every dollar the settings pay out is on the page once
+        paid, due = page.evaluate("""() => [[...document.querySelector("section.on table").tBodies[0].rows].reduce((t, r) => t + +r.cells[1].innerText.replace(/[$,]/g, ""), 0),
+            window.STATS.seasons.filter(s => !s.live).reduce((t, s) => t + window.LEAGUE.winnings[s.y].pay.reduce((a, b) => a + b), 0)]""")
+        if abs(paid - due) > .01:
+            problems.append(f"the winnings page adds up to {paid}, not {due}")
     if tab.startswith("#draft"):
         dynasty, first, valued, picks, text = page.evaluate("""() => { const S = window.STATS, V = S.rookie, y = S.seasons.at(-1).y;
             return [!!S.dynasty, S.seasons.length === 1, !!V, V ? V.picks.filter(p => p.y === y).length : 0, document.querySelector("section.on").innerText] }""")
@@ -476,7 +510,7 @@ console.log(JSON.stringify([await ask("/"), await ask("/?from=chat"), await ask(
 def try_league(name, league, options):
     full = name.startswith("every page hidden")
     (league / "league.toml").write_text(SETTINGS + (FULL if full else HOUSE if "house rules" in name else '[pages]\nleague_news = false\n' if name == "four teams"
-                                                    else '[playoffs]\npoints_spots = 1\n' if name == "playoff spots by points" else ""))
+                                                    else RULES if name.startswith("league rules") else '[playoffs]\npoints_spots = 1\n' if name == "playoff spots by points" else ""))
     env = {**os.environ, "LEAGUE_DIR": str(league), "RAW_DIR": str(league / "raw"), "DIST_DIR": str(league / "dist")}
     try:
         if options is None:  # its saved stats have to keep working when the pages change

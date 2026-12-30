@@ -4,7 +4,8 @@ The points go on top of the platform's scores, and results and records follow. T
 a score the commissioner already changed, so nothing counts twice, and an earlier playoff game the points would turn
 around, because the team that moved on is the one that played the next round.
 
-A league can also give its last playoff spots to the teams with the most points. See points_spots.
+A league can also break ties by head-to-head and give its last playoff spots to the teams with the most points.
+See break_ties and points_spots.
 """
 from collections import Counter
 from statistics import median
@@ -165,6 +166,54 @@ def add_house_rules(season, league, done, rules):
         for n, t in enumerate(sorted(teams.values(), key=standing), 1):
             t["playoffSeed"] = n
     return sorted(used, key=lambda x: (x["week"], x["team"], x["player"], x["rule"])), skipped
+
+
+def head_to_head(teams, league):
+    """Teams with the same record, best first: by the games they played against each other, then points."""
+    if len(teams) < 2:
+        return teams
+    ids, regular = {t["id"] for t in teams}, league["settings"]["scheduleSettings"]["matchupPeriodCount"]
+    won, played = Counter(), Counter()
+    for g in league["schedule"]:
+        if g["matchupPeriodId"] <= regular and "away" in g and "home" in g and g.get("winner") in ("HOME", "AWAY", "TIE"):
+            h, a = g["home"]["teamId"], g["away"]["teamId"]
+            if {h, a} <= ids:
+                played.update((h, a))
+                won[h] += {"HOME": 1, "TIE": 0.5, "AWAY": 0}[g["winner"]]
+                won[a] += {"HOME": 0, "TIE": 0.5, "AWAY": 1}[g["winner"]]
+    groups = {}
+    for t in teams:
+        groups.setdefault(won[t["id"]] / played[t["id"]] if played[t["id"]] else 0.5, []).append(t)
+    if len(groups) == 1:
+        return sorted(teams, key=lambda t: (-t["record"]["overall"]["pointsFor"], t["playoffSeed"]))
+    return [t for share in sorted(groups, reverse=True) for t in head_to_head(groups[share], league)]
+
+
+def break_ties(config, league, done):
+    """Seed teams with the same record by the league's own tiebreaker. Returns whether it did.
+
+    ESPN's seeds are the real ones once the regular season is over. Sleeper doesn't share its seeds, only who made the
+    playoffs, so there the tiebreaker also works on past seasons."""
+    rule = config.get("standings", {}).get("tiebreaker")
+    if rule not in (None, "head_to_head"):
+        raise Problem('tiebreaker under [standings] can only be "head_to_head". Without it, your platform decides.')
+    sched, teams = league["settings"]["scheduleSettings"], league["teams"]
+    over, field = done >= max(sched["matchupPeriods"][str(sched["matchupPeriodCount"])]), sched.get("playoffTeamCount") or 0
+    if not rule or league.get("chopped") or (over and league.get("platform") != "Sleeper") or len({t.get("divisionId") for t in teams}) > 1:
+        return False
+    tied = {}
+    for t in teams:
+        r = t["record"]["overall"]
+        share = (r["wins"] + r["ties"] / 2) / max(r["wins"] + r["losses"] + r["ties"], 1)
+        tied.setdefault((over and t["playoffSeed"] > field, -share), []).append(t)
+    order = [t for key in sorted(tied) for t in head_to_head(tied[key], league)]
+    # Teams outside the playoffs finish in the order of their seeds
+    places = sorted(t["rankCalculatedFinal"] for t in order[field:] if t.get("rankCalculatedFinal"))
+    for n, t in enumerate(order, 1):
+        t["playoffSeed"] = n
+        if over and n > field and len(places) == len(order) - field:
+            t["rankCalculatedFinal"] = places[n - field - 1]
+    return True
 
 
 def points_spots(config, league, done):

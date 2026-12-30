@@ -73,13 +73,38 @@ rule = "worst_record"
 # [playoffs]
 # points_spots = 1
 
+# Order teams with the same record by their games against each other, then points. Without it, your platform decides.
+# [standings]
+# tiebreaker = "head_to_head"
+
+# Follow the order of the next draft on the season page. Teams that missed the playoffs pick first, the champion last.
+# [draft_order]
+# missed_playoffs = "max_points"      # lowest first: "record", "points", or "max_points" for what the best lineups would have scored
+# fifth_place_game = "winner_first"   # if the winner of that game picks before the loser
+
+# Show the bracket for teams that missed the playoffs, and who has won it.
+# [consolation]
+# seeding = "max_points"    # highest first: "record", "points" or "max_points"
+# prize = "Pick 2.11"       # optional
+# from = 2024               # optional first season
+# [consolation.results]     # only to fix a winner
+# 2024 = "Sam"
+
+# A page with the money everyone has won. Anyone with the link can see it.
+# [[winnings]]
+# payouts = [700, 200, 100] # 1st, 2nd, 3rd and so on
+# dues = 100                # optional, for what's left after paying in
+# currency = "$"            # optional
+# from = 2024               # optional seasons
+# through = 2026
+
 # Without any, the site shows the pairs who have played the most.
 # [[rivalries]]
 # managers = ["Sam", "Alex & Jo"]
 # called = "Sammy"          # optional, shown instead of the first name
 # story = "It started with a bad trade."
 
-# Reword page headlines: leaders, years, all, elo, chop, wall, swap, goat, radar, playoffs, rivals, managers, lore, champion
+# Reword page headlines: leaders, years, all, elo, chop, wall, swap, goat, radar, playoffs, winnings, rivals, managers, lore, champion
 # [headlines]
 # champion = "{name} has the belt"
 # rivals = "Bad blood"
@@ -90,7 +115,7 @@ rule = "worst_record"
 
 [pages]
 press_box = false           # posts from league members. Needs a passphrase, see docs/press-box.md.
-hide = []                   # any of: season, years, all, elo, chop, wall, swap, goat, radar, playoffs, draft, waivers, luck, rivals, deals, managers, lore, new
+hide = []                   # any of: season, years, all, elo, chop, wall, swap, goat, radar, playoffs, winnings, draft, waivers, luck, rivals, deals, managers, lore, new
                             # Hiding "new" also turns off the cards and marks that announce changes.
 # league_news = false       # leave the league's own headlines out of What's new, like a new No. 1 or a big upset
 

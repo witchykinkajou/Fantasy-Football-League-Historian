@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 import house  # noqa: E402
 import lineup  # noqa: E402
+import offseason  # noqa: E402
 from league import Problem  # noqa: E402
 import sleeper  # noqa: E402
 import values  # noqa: E402
@@ -345,6 +346,78 @@ def wild_cards():
     return bool(out)
 
 
+def games_of(*results, period=1, tier="NONE", **more):
+    return [{"matchupPeriodId": period, "playoffTierType": tier, "home": {"teamId": a}, "away": {"teamId": b}, "winner": w, **more} for a, b, w in results]
+
+
+def league_rules():
+    """The tiebreaker, the next draft and the consolation bracket, by hand."""
+    def league(schedule, teams, field=6, **more):
+        return {"platform": "Sleeper", "schedule": schedule, "settings": {"scheduleSettings": {"matchupPeriodCount": 2, "playoffTeamCount": field,
+                "matchupPeriods": {str(w): [w] for w in range(1, 6)}}}, "teams": teams, **more}
+    def team(n, wins, points, **more):
+        return {"id": n, "playoffSeed": n, "record": {"overall": {"wins": wins, "losses": 10 - wins, "ties": 0, "pointsFor": points}}, **more}
+    def seeds(x):
+        return [t["id"] for t in sorted(x["teams"], key=lambda t: t["playoffSeed"])]
+    out, on = [], {"standings": {"tiebreaker": "head_to_head"}}
+    def same(what, got, want):
+        if got != want:
+            out.append(f"{what}: got {got}, not {want}")
+    tied = lambda: [team(1, 7, 100), team(2, 7, 90), team(3, 5, 80), team(4, 5, 70)]
+    x = league(games_of((2, 1, "HOME"), (3, 4, "TIE")), tied(), 2)
+    same("two pairs", (house.break_ties(on, x, 1), seeds(x)), (True, [2, 1, 3, 4]))
+    x = league(games_of((2, 1, "HOME")), tied(), 2)
+    same("off", (house.break_ties({}, x, 1), seeds(x)), (False, [1, 2, 3, 4]))
+    x = league(games_of((2, 1, "HOME")), tied(), 2, platform="ESPN")
+    same("ESPN after the regular season", (house.break_ties(on, x, 2), seeds(x)), (False, [1, 2, 3, 4]))
+    x = league(games_of((1, 2, "HOME"), (3, 1, "HOME"), (3, 2, "HOME")), [team(n, 7, 100 - n) for n in (1, 2, 3)] + [team(4, 2, 50)], 2)
+    same("three tied", (house.break_ties(on, x, 1), seeds(x)), (True, [3, 1, 2, 4]))
+    x = league(games_of((1, 2, "HOME"), (2, 3, "HOME"), (3, 1, "HOME")), [team(1, 7, 80), team(2, 7, 90), team(3, 7, 85), team(4, 2, 50)], 2)
+    same("a circle goes to points", (house.break_ties(on, x, 1), seeds(x)), (True, [2, 3, 1, 4]))
+    x = league(games_of((3, 2, "HOME"), (4, 3, "HOME")), [team(1, 7, 100), team(2, 5, 90), team(3, 5, 80, rankCalculatedFinal=3), team(4, 5, 70, rankCalculatedFinal=4)], 2)
+    same("who made the playoffs stands", (house.break_ties(on, x, 2), seeds(x), [t["rankCalculatedFinal"] for t in x["teams"][2:]]), (True, [1, 2, 4, 3], [4, 3]))
+
+    ten = lambda **more: [team(n, 11 - n, 100 - n, **{k: v.get(n) for k, v in more.items()}) for n in range(1, 11)]
+    best, rule = {n: 200 for n in range(1, 7)} | {7: 120, 8: 150, 9: 110, 10: 130}, {"draft_order": {"missed_playoffs": "max_points", "fifth_place_game": "winner_first"}}
+    def order(*a):
+        return [p["team"] for p in offseason.draft_order(*a, best)]
+    same("draft order in the season", order(rule, league([], ten()), 1, True), [9, 7, 10, 8, 5, 6, 4, 3, 2, 1])
+    same("draft order by record", order({"draft_order": {}}, league([], ten()), 1, True), [10, 9, 8, 7, 6, 5, 4, 3, 2, 1])
+    # 3 and 4 beat the top seeds in the semifinals, and 6 won the game for fifth
+    semis = games_of((1, 4, "AWAY"), (2, 3, "AWAY"), period=4, tier="WINNERS_BRACKET")
+    x = league(semis, ten(placeSettled={6: 5, 5: 6}))
+    same("draft order before the final", [(p["team"], p["set"]) for p in offseason.draft_order(rule, x, 4, True, best)],
+         [(9, True), (7, True), (10, True), (8, True), (6, True), (5, True), (2, False), (1, False), (4, False), (3, False)])
+    x = league(semis, ten(rankCalculatedFinal={4: 1, 3: 2, 1: 3, 2: 4, 6: 5, 5: 6}))
+    same("draft order once it's over", order(rule, x, 5, False), [9, 7, 10, 8, 6, 5, 2, 1, 3, 4])
+    same("draft order off", offseason.draft_order({}, x, 5, False, best), None)
+
+    def winner(x, live=True, done=4, config={}):
+        got = offseason.consolation({"consolation": {"seeding": "max_points", **config}}, x, 2025, done, live, best)
+        return got and (got["winner"], [t for t, _ in got["seeds"]])
+    low = "LOSERS_CONSOLATION_LADDER"
+    first = games_of((8, 7, "HOME"), period=3, tier=low, advanced=8) + games_of((10, 9, "HOME"), period=3, tier=low, advanced=10)
+    last = games_of((8, 10, "AWAY"), period=4, tier=low, advanced=10, lastGame=True)
+    same("consolation seeds", winner(league([], ten()), done=1), (None, [8, 10, 7, 9]))
+    same("consolation semifinals", winner(league(first, ten()), done=3), (None, []))
+    same("consolation winner", winner(league(first + last, ten())), (10, []))
+    same("before it started", winner(league(first + last, ten()), config={"from": 2026}), None)
+    toilet = [{**g, "advanced": g["away" if g["winner"] == "HOME" else "home"]["teamId"]} for g in first + last]
+    same("a toilet bowl", winner(league(toilet, ten())), (None, []))
+    same("ESPN's winner", winner(league(first, ten(rankCalculatedFinal={n: {8: 7, 7: 8}.get(n, n) for n in range(1, 11)}), platform="ESPN"), live=False), (8, []))
+    for what, call in (("tiebreaker", lambda: house.break_ties({"standings": {"tiebreaker": "coin"}}, x, 1)),
+                       ("missed_playoffs", lambda: offseason.draft_order({"draft_order": {"missed_playoffs": "luck"}}, x, 1, True, best))):
+        try:
+            call()
+            out.append(f"a wrong {what} was accepted")
+        except Problem:
+            pass
+    print(f"{'FAIL' if out else 'ok  '} tiebreaker, draft order and consolation bracket")
+    for p in out:
+        print("     " + p)
+    return bool(out)
+
+
 def best_lineups():
     """The quick way to the best lineup has to match trying every one."""
     def every(players, spots):
@@ -367,7 +440,7 @@ def best_lineups():
 
 
 def main():
-    failed = special_cases() + wild_cards() + best_lineups() + rookie_values()
+    failed = special_cases() + wild_cards() + league_rules() + best_lineups() + rookie_values()
     for name, options in LEAGUES.items():
         keepers, plays_median, results = name in ("keepers", "dynasty"), name == "plays the median", []
         with tempfile.TemporaryDirectory() as tmp:

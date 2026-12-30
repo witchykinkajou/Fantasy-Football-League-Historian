@@ -234,6 +234,8 @@ class Season:
                 tier = "WINNERS_BRACKET" if title_path else "WINNERS_CONSOLATION_LADDER" if main else "LOSERS_CONSOLATION_LADDER"
                 # In a toilet bowl the "winner" can be the team that lost, so only trust the score there
                 games.append(self.game(period, g["t1"], g["t2"], tier, g.get("w") if main else None))
+                if not main:
+                    games[-1] |= {"advanced": g.get("w"), "lastGame": g.get("p") == 1}
         return games
 
     def picks(self):
@@ -331,9 +333,17 @@ class Season:
             place[t] = next(n for n in range(1, len(seeds) + 1) if n not in place.values())
         return seeds, place
 
+    def settled(self):
+        """{team: final place} for the places already played for"""
+        out = {}
+        for g in self.bracket:
+            if g.get("p") and g.get("w") and g.get("l") and max(self.periods.get(self.regular + g["r"], [99])) <= self.done:
+                out[g["w"]], out[g["l"]] = g["p"], g["p"] + 1
+        return out
+
     def save(self, save):
         users, picks = self.get(f"/league/{self.id}/users") or [], self.picks()
-        moves, (seeds, place) = self.moves(picks), self.order()
+        moves, (seeds, place), settled = self.moves(picks), self.order(), self.settled()
         count = {r["roster_id"]: Counter() for r in self.rosters}
         for m in (m for w, ms in moves.items() if w for m in ms):
             for i in m["items"] if m["type"] != "CHOPPED" else []:
@@ -350,14 +360,17 @@ class Season:
             "chopped": bool(self.chopped), "dynasty": self.dynasty,
             "members": [{"id": u["user_id"], "firstName": u.get("display_name")} for u in users],
             "teams": [{"id": r["roster_id"], "name": f"Team {r['roster_id']}", "primaryOwner": r.get("owner_id"),
-                       "playoffSeed": seeds.index(r["roster_id"]) + 1, "rankCalculatedFinal": place.get(r["roster_id"], 0),
+                       "playoffSeed": seeds.index(r["roster_id"]) + 1, "rankCalculatedFinal": place.get(r["roster_id"], 0), "placeSettled": settled.get(r["roster_id"]),
                        "transactionCounter": {k: count[r["roster_id"]][k] for k in ("acquisitions", "drops", "trades")},
                        "choppedWeek": self.chopped.get(r["roster_id"]), "record": {"overall": self.record(r)}} for r in self.rosters],
             "status": {"latestScoringPeriod": self.done + 1, "finalScoringPeriod": self.end},
             "settings": {"rosterSettings": {"lineupSlotCounts": slots}, "scheduleSettings": {
                 "matchupPeriodCount": self.regular, "matchupPeriods": {str(p): span for p, span in self.periods.items()},
                 "playoffTeamCount": self.league["settings"].get("playoff_teams") or 0}},
-            "schedule": self.schedule(), "draftDetail": {"picks": picks}})
+            "schedule": self.schedule(), "draftDetail": {"picks": picks},
+            # First-round picks of the next draft that have changed hands
+            "tradedFirsts": {str(p["roster_id"]): p["owner_id"] for p in self.get(f"/league/{self.id}/traded_picks") or []
+                             if str(p["season"]) == str(self.year + 1) and p["round"] == 1 and p["owner_id"] != p["roster_id"]}})
         for w in range(1, self.last + 1):
             save(f"roster{w:02}", self.roster_file(w))
         for w, m in moves.items():

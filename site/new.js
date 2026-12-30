@@ -6,6 +6,15 @@
 //   when    leaves the entry out of leagues it doesn't apply to. now is the latest season in stats.json.
 //   pic     a small drawing, 240 by 140. people are four managers' colors, and the rest follows the visitor's theme.
 window.NEW = [
+  { id: 'winnings', on: '2026-12-30', to: 'winnings', card: 'See who’s won the most money', title: 'Winnings',
+    text: 'What everyone has won since the league started, and who got paid each season.',
+    pic: people => [112, 76, 48].map((h, i) => `<rect class="mc" style="--c:${people[i]}" x="${28 + i * 66}" y="${126 - h}" width="52" height="${h}" rx="8" fill="var(--line)"/><circle cx="${54 + i * 66}" cy="${148 - h}" r="11" fill="var(--hot)"/>`).join('') },
+  { id: 'order', on: '2026-12-30', to: 'season/next-draft-order', when: now => !!now.draft, card: 'See who’s picking first', title: 'Next draft order',
+    text: 'Who would pick where in the next draft, by the league’s own rules. It moves with every week’s scores.',
+    pic: people => people.map((c, i) => `<text x="24" y="${34 + i * 29}" font-size="18" font-weight="800" fill="var(--soft)">${i + 1}</text><rect class="mc" style="--c:${c}" x="50" y="${18 + i * 29}" width="20" height="20" rx="6" fill="var(--line)"/><rect x="82" y="${22 + i * 29}" width="${[126, 98, 112, 74][i]}" height="12" rx="6" fill="var(--${i ? 'dim' : 'hot'})"/>`).join('') },
+  { id: 'consolation', on: '2026-12-30', to: 'season/consolation-bracket', when: now => !!now.consol && !!(now.consol.seeds.length || now.consol.games.length || now.consol.winner), card: 'Follow the consolation bracket', title: 'Consolation bracket',
+    text: 'The teams that missed the playoffs still have something to play for. See the games, and every past winner on the Playoffs page.',
+    pic: people => `<path d="M76 32H112V70H148M76 108H112V70" fill="none" stroke="var(--dim)" stroke-width="4"/>${[[24, 18], [24, 94], [152, 56]].map(([x, y], i) => `<rect class="mc" style="--c:${people[i % 2]}" x="${x}" y="${y}" width="56" height="28" rx="9" fill="var(--line)"/>`).join('')}` },
   { id: 'rookies', on: '2026-12-30', to: 'draft', when: now => now.valued, card: 'See who drafts rookies best', title: 'Rookie draft grades',
     text: 'The draft room now looks only at rookie drafts, and grades every pick by what the player is worth today.',
     pic: people => [[150, 34], [96, 104], [120, 62]].map(([a, b], i) => `<g class="mc" style="--c:${people[i]}"><path d="M40 ${a > b ? 112 - i * 8 : 28 + i * 8}L200 ${b}" stroke="var(--line)" stroke-width="5" stroke-linecap="round"/><circle cx="40" cy="${a > b ? 112 - i * 8 : 28 + i * 8}" r="8" fill="var(--line)"/><circle cx="200" cy="${b}" r="11" fill="var(--line)"/></g>`).join('') },
