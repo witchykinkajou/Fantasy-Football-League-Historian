@@ -13,6 +13,7 @@ from collections import Counter, defaultdict
 from statistics import median
 
 import elo
+import values
 from espn import NOT_STARTING, RAW, load, merge_log, saved_seasons, week_points, weeks, who_had_whom
 from house import add_house_rules, earned, house_rules, in_force, where_counted
 from league import Problem, account, folder, name_teams, owner_of, settings
@@ -127,6 +128,9 @@ def main():
     tiers, slot_order = {}, {}
     warnings, seasons, games, rows, stints = [], [], [], [], defaultdict(float)
     stint_weeks, starts, trades, picks, radar, quarterbacks = Counter(), Counter(), [], [], [], set()
+    # Sleeper says which leagues are dynasty leagues. For ESPN it's a setting.
+    dynasty = config.get("league", {}).get("dynasty", bool(leagues[years[-1]].get("dynasty")))
+    market = values.saved(lineup(leagues[years[-1]])) if dynasty else None
     held = {}  # {manager: player ids} at the end of the season before
     for season in years:
         league = load(season, "league")
@@ -301,15 +305,24 @@ def main():
         # A dynasty league's yearly draft is mostly rookies. Next to the whole NFL they'd nearly all look like busts,
         # so when a draft fills less than half the rosters, its players are ranked against each other instead.
         rookies = 0 < len(order) < sum(len(t["roster"]["entries"]) for t in load(season, "roster01")["teams"]) / 2
+        if dynasty:  # the startup draft had the whole NFL in it, so only the rookie drafts since are graded
+            order = [p for p in order if p.get("rookieDraft", rookies)]
+            rookies = bool(order)
         if rookies:
             taken = [p["playerId"] for p in order if p["playerId"] in totals]
             end = {p: 1 + sum(totals[o][1] == totals[p][1] and totals[o][0] > totals[p][0] for o in taken) for p in taken}
         for pick in order:
-            pts, pos, player = totals.get(pick["playerId"], (0, None, None))
+            pts, pos, player = totals.get(pick["playerId"], (0, POSITION.get(pick.get("defaultPositionId")), pick.get("fullName")))
+            if market is None and pick["playerId"] not in totals:
+                continue
             if pos:
                 drafted[pos] += 1
                 picks.append({"y": season, "m": name[pick["teamId"]], "p": player, "pos": pos, "o": pick["overallPickNumber"],
-                              "r": pick["roundId"], "d": drafted[pos], "f": end[pick["playerId"]] if pts or rookies else 999, "pts": r2(pts)})
+                              "r": pick["roundId"], "d": drafted[pos], "f": end.get(pick["playerId"], 999) if pts or rookies else 999, "pts": r2(pts)})
+                if market:
+                    picks[-1]["id"] = pick["playerId"]  # grade() takes it back out
+        if market:
+            values.grade([p for p in picks if p["y"] == season], market)
 
         # One row per team
         champ = None
@@ -355,7 +368,7 @@ def main():
                              "safe": r2(min((p for (u, x), p in weekly.items() if x == w and out_in[u] != w), default=0))}
                             for t, w in sorted(out_in.items(), key=lambda x: (x[1] or 0, weekly.get(x, 0))) if w and w <= done]}
         seasons.append({"y": season, "live": live, "through": done, "regular": max(w for p in range(1, regular + 1) for w in sched["matchupPeriods"][str(p)]), "end": status["finalScoringPeriod"],
-                        "size": size, "rookies": rookies, "chop": chop,
+                        "size": size, "rookies": rookies, "valued": bool(market and rookies), "chop": chop,
                         "kept": elo.kept(held, rosters(f"roster{(reg_weeks or [1])[0]:02}")),
                         "next": {"w": sched["matchupPeriods"][str(soon)][0], "games": sorted(sorted(name[g[s]["teamId"]] for s in ("home", "away"))
                                                                                              for g in upcoming if g["matchupPeriodId"] == soon)} if soon else None,
@@ -379,21 +392,33 @@ def main():
     steals = [p for p in picks if p["f"] < p["d"] and p["pts"] > 0 and (p["y"] in rookie_years or p["f"] <= tiers[p["y"]][p["pos"]])]
     busts = [p for p in picks if p["r"] <= 5 and p["f"] > p["d"]]
     done_years = {s["y"] for s in seasons if not s["live"]}
+    graded = done_years
+    def gap(p):
+        return p["f"] - p["d"]
+    if market:  # values are always today's, so there's no season to wait for
+        steals, busts = [p for p in picks if p["f"] < p["d"] and p["g"] > 0], [p for p in picks if p["f"] > p["d"] and p["g"] < 0]
+        graded = set(years)
+        def gap(p):
+            return -p["g"]
     order = sorted({r["m"] for r in rows}, key=str.lower)
     now = seasons[-1]["y"]
     out = {
-        "now": {"steals": sorted((p for p in steals if p["y"] == now), key=lambda p: (p["f"] - p["d"], -p["pts"]))[:6],
-                "busts": sorted((p for p in busts if p["y"] == now), key=lambda p: (p["d"] - p["f"], p["o"]))[:6],
+        "now": {"steals": sorted((p for p in steals if p["y"] == now), key=lambda p: (gap(p), -p["pts"]))[:6],
+                "busts": sorted((p for p in busts if p["y"] == now), key=lambda p: (-gap(p), p["o"]))[:6],
                 "pickups": pickups([a for a in adds if a[1] == now], 10),
                 "noqb": pickups([a for a in no_qb if a[1] == now], 10)},
         "seasons": seasons, "tier": tiers[now], "slots": [s for s in [*SLOTS.values(), *slot_order] if s in slot_order], "managers": order, "rows": rows, "games": games, "trades": trades, "radar": radar,
         "pickups": pickups(adds, 10), "noqb": pickups(no_qb, 10),
-        "steals": sorted((p for p in steals if p["y"] in done_years), key=lambda p: p["f"] - p["d"])[:10],
-        "busts": sorted((p for p in busts if p["y"] in done_years), key=lambda p: p["d"] - p["f"])[:10],
+        "steals": sorted((p for p in steals if p["y"] in graded), key=gap)[:10],
+        "busts": sorted((p for p in busts if p["y"] in graded), key=lambda p: -gap(p))[:10],
         "started": {m: [[p, n] for (who, p), n in starts.most_common() if who == m][:5] for m in order},
-        "drafts": {m: {"steal": min((p for p in steals if p["m"] == m and p["y"] in done_years), key=lambda p: p["f"] - p["d"], default=None),
-                       "bust": min((p for p in busts if p["m"] == m and p["y"] in done_years), key=lambda p: p["d"] - p["f"], default=None)}
+        "drafts": {m: {"steal": min((p for p in steals if p["m"] == m and p["y"] in graded), key=gap, default=None),
+                       "bust": min((p for p in busts if p["m"] == m and p["y"] in graded), key=lambda p: -gap(p), default=None)}
                    for m in order},
+        "dynasty": dynasty,
+        # Rookie drafts by value: every pick, newest draft first, and how each manager has done
+        "rookie": {**market.source, "picks": sorted(picks, key=lambda p: (-p["y"], p["o"])),
+                   "all": values.drafters(picks), "now": values.drafters([p for p in picks if p["y"] == now])} if market else None,
     }
     for w in warnings:
         print("WARNING: " + w)

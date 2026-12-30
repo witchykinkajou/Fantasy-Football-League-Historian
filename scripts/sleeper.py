@@ -109,6 +109,12 @@ def seasons(get, league_id):
     return out[::-1]
 
 
+def position(person):
+    """Where someone plays. A two-way player can be listed on defense, but fantasy leagues use him on offense."""
+    listed = [person.get("position"), *(person.get("fantasy_positions") or [])]
+    return next((p for p in listed if p in POSITIONS), None)
+
+
 def score(row):
     """A team's points for the week, with any change the commissioner made."""
     return row["custom_points"] if row.get("custom_points") is not None else row.get("points") or 0
@@ -141,6 +147,7 @@ class Season:
         start = next((w for w, rows in self.weeks.items() if any(m.get("matchup_id") and m.get("points") for m in rows.values())), 99)
         spans = [[w] for w in range(start, playoffs if rounds else self.end + 1)]
         self.regular, self.periods = len(spans), dict(enumerate(spans + rounds, 1))
+        self.dynasty = s.get("type") == 2
         self.chopped = {}
         if s.get("type") == 3:
             self.set_chops(start)
@@ -167,7 +174,7 @@ class Season:
         p = self.people.get(pid) or {}
         name = p.get("full_name") or " ".join(x for x in (p.get("first_name"), p.get("last_name")) if x) or f"Player {pid}"
         return {"fullName": f"{name} D/ST" if p.get("position") == "DEF" else name,
-                "defaultPositionId": POSITIONS.get(p.get("position"), 99),
+                "defaultPositionId": POSITIONS.get(position(p), 99),
                 "eligibleSlots": sorted({s for x in p.get("fantasy_positions") or [p.get("position")] for s in FITS.get(x, ())})}
 
     def numbers(self, pid, week):
@@ -231,12 +238,17 @@ class Season:
 
     def picks(self):
         owners = {r["owner_id"]: r["roster_id"] for r in self.rosters if r.get("owner_id")}
-        out = []
+        out, spots = [], len(self.league["roster_positions"])
         for d in sorted(self.get(f"/league/{self.id}/drafts") or [], key=lambda d: d.get("start_time") or 0):
+            rules = d.get("settings") or {}
+            # Sleeper's player_type: 0 anyone, 1 rookies only, 2 veterans only. Some rookie drafts are open to anyone, but they're short.
+            kind = rules.get("player_type") or 0
+            rookies = self.dynasty and (kind == 1 or (kind == 0 and (rules.get("rounds") or 99) < spots / 2))
             for p in sorted(self.get(f"/draft/{d['draft_id']}/picks") or [], key=lambda p: p["pick_no"]):
                 team = p.get("roster_id") or owners.get(p.get("picked_by"))
                 if team and int(team) in self.teams and p.get("player_id"):
-                    out.append({"overallPickNumber": len(out) + 1, "roundId": p["round"], "teamId": int(team), "playerId": p["player_id"]})
+                    out.append({"overallPickNumber": len(out) + 1, "roundId": p["round"], "teamId": int(team), "playerId": p["player_id"],
+                                **({"rookieDraft": rookies, **self.player(p["player_id"])} if self.dynasty else {})})
         return out
 
     def moves(self, picks):
@@ -335,7 +347,7 @@ class Season:
         slots = Counter(str(SLOTS.get(s, BENCH)) for s in self.league["roster_positions"] if s not in NOT_LINEUP)
         save("league", {
             "platform": "Sleeper", "medianGame": bool(self.league["settings"].get("league_average_match")),
-            "chopped": bool(self.chopped),
+            "chopped": bool(self.chopped), "dynasty": self.dynasty,
             "members": [{"id": u["user_id"], "firstName": u.get("display_name")} for u in users],
             "teams": [{"id": r["roster_id"], "name": f"Team {r['roster_id']}", "primaryOwner": r.get("owner_id"),
                        "playoffSeed": seeds.index(r["roster_id"]) + 1, "rankCalculatedFinal": place.get(r["roster_id"], 0),
@@ -388,3 +400,4 @@ def download(league_id, raw, first=0, last=9999, get=web, fetch=picture):
         members |= season.members
         print(f"{season.year}: saved weeks 1 to {season.last}")
     save_pictures(raw, members, fetch)
+    return people, found[-1]["settings"].get("type") == 2

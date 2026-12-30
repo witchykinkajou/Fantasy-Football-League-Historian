@@ -67,9 +67,13 @@ doesn't help much. The site works out how many players stayed on their rosters b
 dynasty and keeper leagues than in redraft ones. Chopped leagues use the weekly scores alone. `scripts/elo.py` has the details.
 
 **On Sleeper:** redraft, keeper, dynasty and chopped (guillotine) leagues work, including ones that also play the weekly
-median. In a dynasty league, rookie drafts are judged against the other players drafted. Names start out as Sleeper
-usernames, and managers get their Sleeper profile pictures. Sleeper sometimes rescores old games without updating its
+median. Names start out as Sleeper usernames, and managers get their Sleeper profile pictures. Sleeper sometimes rescores old games without updating its
 standings, so `check.py` may note small differences. Sleeper's data is free for non-commercial use only.
+
+**In dynasty leagues,** the draft room grades only the rookie drafts, not the startup draft. It compares the order a player
+was drafted at his position with where his value ranks today among the players drafted with him. Values come from real
+trades, by [RosterAudit](https://rosteraudit.com), and each update gets new ones. Sleeper says which leagues are dynasty
+leagues. On ESPN, set `dynasty = true` under `[league]` in `league/league.toml`.
 
 ### The press box
 

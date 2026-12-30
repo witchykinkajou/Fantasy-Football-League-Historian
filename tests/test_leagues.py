@@ -42,6 +42,9 @@ LEAGUES = {
     "chopped once, long ago": ["--first", "2022", "--teams", "12", "--chopped", "2023"],
     "long usernames": ["--first", "2023", "--teams", "14", "--usernames"],
     "long usernames, chopped": ["--first", "2025", "--teams", "18", "--chopped", "--through", "99", "--usernames"],
+    "dynasty": ["--first", "2023", "--teams", "12", "--shape", "superflex", "--dynasty"],
+    "dynasty, first season": ["--first", "2026", "--dynasty"],
+    "dynasty, no values": ["--first", "2024", "--dynasty"],
     "defensive players": ["--teams", "12", "--shape", "defense", "--first", "2023", "--playoffs", "6"],
 }
 SETTINGS = '[league]\nname = "Test </script> & League"\nplatform = "demo"\ntagline = "\\"Quotes\\" & <b>tags</b>"\n'
@@ -225,6 +228,15 @@ def try_extras(page, tab, width):
             return [h.includes("Power rankings"), !!s.next === h.some(t => t.endsWith(" odds")), document.querySelectorAll(".odds li").length === (s.next?.games.length || 0)] }""")
         if not all(shown):
             problems.append(f"the season page at {width} wide is missing its power rankings or the next games' odds")
+    if tab.startswith("#draft"):
+        dynasty, first, valued, picks, text = page.evaluate("""() => { const S = window.STATS, V = S.rookie, y = S.seasons.at(-1).y;
+            return [!!S.dynasty, S.seasons.length === 1, !!V, V ? V.picks.filter(p => p.y === y).length : 0, document.querySelector("section.on").innerText] }""")
+        wanted = [] if not dynasty else ["No rookie draft"] if first else ["rookie draft", *(["Every pick", "In all of dynasty", "Made-up values"] if valued and tab.endswith("/now") else [])]
+        problems += [f"{tab} at {width} wide doesn't say {w}" for w in wanted if w.lower() not in text.lower()]
+        if dynasty and first is False and str(page.evaluate("window.STATS.seasons[0].y")) in text:
+            problems.append(f"{tab} counts the startup draft")
+        if valued and picks and tab.endswith("/now") and page.locator("section.on [data-pane=now] tbody tr").count() != picks:
+            problems.append(f"{tab} at {width} wide doesn't list all {picks} picks")
     if tab == "#swap":
         # With their own schedule, everyone keeps the record their head-to-head games gave them
         wrong = page.evaluate("""() => { const y = +document.querySelector("#sy").value, won = {};
@@ -447,6 +459,8 @@ def try_league(name, league, options):
             run("build.py", env)
         else:
             run("demo.py", env, *options)
+            if name == "dynasty, no values":
+                (league / "values.json").unlink()
             for script in ("check.py", "stats.py", "build.py"):
                 run(script, env)
         with sync_playwright() as p:

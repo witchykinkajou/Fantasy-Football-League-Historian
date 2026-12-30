@@ -14,6 +14,7 @@ first_season = 2021         # Sleeper leagues can leave this out to get every se
 # url = "https://your-site.workers.dev"   # only if link previews should always point to this address
 # pictures = "profile"       # Sleeper leagues: "profile" or "team" pictures for the managers, or "none"
 # auto_update = false       # stay on the version you have. Without it, new pages and fixes arrive with the scores.
+# dynasty = true            # ESPN dynasty leagues: grade only the rookie drafts, by what players are worth today. Sleeper's are found on their own.
 # commissioner = "Sam"      # who runs the press box
 
 # Two colors. If the primary is too light for white text, the site uses a darker shade.

@@ -10,6 +10,7 @@ uv run scripts/pull.py 2026       just that season
 import sys
 
 import sleeper
+import values
 from espn import RAW, Missing, current_season, fetch, load_cookies
 from league import ROOT, Problem, settings
 
@@ -48,9 +49,13 @@ def main():
             raise Problem('Set platform to "espn" or "sleeper", and your league id, in league/league.toml first.')
         if league["platform"] == "espn":
             pull_espn(league, only)
+            if league.get("dynasty"):
+                values.download(sleeper.web("/players/nfl") or {}, ids=False)
         else:
             first, last = league.get("first_season", 0), league.get("last_season", 9999)
-            sleeper.download(league["id"], RAW, min(only, default=first), max(only, default=last))
+            people, dynasty = sleeper.download(league["id"], RAW, min(only, default=first), max(only, default=last))
+            if league.get("dynasty", dynasty):
+                values.download(people, ids=True)
     except KeyError as e:
         print(f"STOPPED: the settings file or the platform's answer is missing {e}")
         return 1

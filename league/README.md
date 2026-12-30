@@ -5,6 +5,8 @@ files here:
 
 - `league.toml`: your settings. The setup form makes it, and `league.example.toml` explains everything you can add.
 - `stats.json`: your league's numbers, written by `scripts/stats.py`.
+- `values.json`: dynasty leagues only. What players are worth in trades, from [RosterAudit](https://rosteraudit.com), saved
+  by the scripts.
 - `photos/`: one picture per manager, named after them, like `Sam.jpg` or `Sam and Alex.heic`. Capital letters don't
   matter. JPG, PNG, HEIC and WebP work. A manager without a photo gets their initials.
 - `photos/sleeper/`: Sleeper leagues only. The pictures managers use on Sleeper, saved by the scripts. A photo you add

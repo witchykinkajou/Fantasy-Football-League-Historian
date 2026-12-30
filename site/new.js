@@ -6,6 +6,9 @@
 //   when    leaves the entry out of leagues it doesn't apply to. now is the latest season in stats.json.
 //   pic     a small drawing, 240 by 140. people are four managers' colors, and the rest follows the visitor's theme.
 window.NEW = [
+  { id: 'rookies', on: '2026-12-30', to: 'draft', when: now => now.valued, card: 'See who drafts rookies best', title: 'Rookie draft grades',
+    text: 'The draft room now looks only at rookie drafts, and grades every pick by what the player is worth today.',
+    pic: people => [[150, 34], [96, 104], [120, 62]].map(([a, b], i) => `<g class="mc" style="--c:${people[i]}"><path d="M40 ${a > b ? 112 - i * 8 : 28 + i * 8}L200 ${b}" stroke="var(--line)" stroke-width="5" stroke-linecap="round"/><circle cx="40" cy="${a > b ? 112 - i * 8 : 28 + i * 8}" r="8" fill="var(--line)"/><circle cx="200" cy="${b}" r="11" fill="var(--line)"/></g>`).join('') },
   { id: 'elo', on: '2026-12-29', to: 'elo', card: 'See who’s rated No. 1', title: 'Elo ratings',
     text: 'One number for how strong each manager is, moved by every week they play. See who was on top and for how long. Season pages have power rankings to match.',
     pic: people => `<path d="M16 58H224" stroke="var(--dim)" stroke-dasharray="3 5"/><path d="M16 74L48 82 80 70 112 88 144 80 176 96 224 90M16 46L48 60 80 52 112 44 144 62 176 56 224 68" fill="none" stroke="var(--dim)" stroke-width="2.5"/>
