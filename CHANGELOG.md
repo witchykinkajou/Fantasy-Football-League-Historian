@@ -3,10 +3,19 @@
 Every version of the project, newest first. Each one is also on the
 [releases page](https://github.com/witchykinkajou/Fantasy-Football-League-Historian/releases).
 
-## Next
+## 1.2.0
+
+An easier setup, with a new guide and any name you like.
 
 - Name your copy whatever you want. The setup form gives your site the same name, so Cloudflare takes it without any
   extra steps. Copies that are already set up keep the name and address they have.
+- The [setup guide](https://github.com/witchykinkajou/Fantasy-Football-League-Historian#set-up-your-league) is new, with a
+  check at the end of every step and fixes for common problems.
+- Settings, the press box and the developer notes have their own pages in `docs`.
+- Setup and update runs list every team's number, which you need when you change a manager's name.
+
+**If you already have a copy,** there's nothing you have to do. Run **2. Update my league** in its Actions tab, or wait for
+the next scheduled update.
 
 ## 1.1.0
 

@@ -83,7 +83,7 @@ rule = "worst_record"
 # rivals = "Do not seat these people together."
 
 [pages]
-press_box = false           # posts from league members. Needs a passphrase, see the README.
+press_box = false           # posts from league members. Needs a passphrase, see docs/press-box.md.
 hide = []                   # any of: season, years, all, elo, chop, wall, swap, goat, radar, playoffs, draft, waivers, luck, rivals, deals, managers, lore, new
                             # Hiding "new" also turns off the cards and marks that announce changes.
 # league_news = false       # leave the league's own headlines out of What's new, like a new No. 1 or a big upset

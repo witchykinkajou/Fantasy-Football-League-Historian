@@ -429,6 +429,8 @@ def main():
     path = folder() / "stats.json"
     path.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
     print(f"Wrote {path}, {path.stat().st_size // 1024} KB, {len(games)} games, {len(warnings)} warnings")
+    # For [[managers]] in league.toml. update.py shows this line at the top of the run on GitHub.
+    print(f"TEAM NUMBERS {now}: " + ", ".join(f"{i} {name}" for i, name in sorted(names[now].items())))
     return bool(warnings)
 
 
