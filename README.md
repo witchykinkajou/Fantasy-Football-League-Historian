@@ -2,7 +2,7 @@
 
 Turn your ESPN or Sleeper fantasy football league into its own history website.
 
-![The home page of a made-up league: this year's final, how everyone finished each season, and the latest scores](https://raw.githubusercontent.com/witchykinkajou/Fantasy-Football-League-Historian/main/docs/home.png)
+![The home page of a made-up league: this year's final, how everyone finished each season, and the latest scores](docs/home.png)
 
 - **It's free.** You need a free GitHub account and a free Cloudflare account.
 - **There's no coding.** You set it up in your browser with a short form.
@@ -109,13 +109,13 @@ change and save it. Your site updates on its own a few minutes later.
 
 These are the four things to change first:
 
-- **[Names](https://github.com/witchykinkajou/Fantasy-Football-League-Historian/blob/main/docs/settings.md#names):**
+- **[Names](docs/settings.md#names):**
   swap usernames for real ones, or show when a team changed hands.
-- **[Colors and theme](https://github.com/witchykinkajou/Fantasy-Football-League-Historian/blob/main/docs/settings.md#colors-and-theme):**
+- **[Colors and theme](docs/settings.md#colors-and-theme):**
   use your league's colors or one of seven themes.
-- **[Photos](https://github.com/witchykinkajou/Fantasy-Football-League-Historian/blob/main/docs/settings.md#photos):**
+- **[Photos](docs/settings.md#photos):**
   upload one for each manager.
-- **[Rivalries](https://github.com/witchykinkajou/Fantasy-Football-League-Historian/blob/main/docs/settings.md#rivalries):**
+- **[Rivalries](docs/settings.md#rivalries):**
   pick the pairs and tell the story.
 
 ## What happens after setup
@@ -140,11 +140,11 @@ you're on. Issues are public, so leave out names and logins.
 
 ## More
 
-- **[Settings and extras](https://github.com/witchykinkajou/Fantasy-Football-League-Historian/blob/main/docs/settings.md):**
+- **[Settings and extras](docs/settings.md):**
   house rules, themes, how the Elo ratings and dynasty draft grades work, and how to turn off updates.
-- **[The press box](https://github.com/witchykinkajou/Fantasy-Football-League-Historian/blob/main/docs/press-box.md):**
+- **[The press box](docs/press-box.md):**
   an optional page where your league sends in posts.
-- **[For developers](https://github.com/witchykinkajou/Fantasy-Football-League-Historian/blob/main/docs/developers.md):**
+- **[For developers](docs/developers.md):**
   run it on your own computer, see how it fits together, and make a release.
 - **[Releases](https://github.com/witchykinkajou/Fantasy-Football-League-Historian/releases):** what's new in each version.
 
@@ -176,5 +176,5 @@ you're on. Issues are public, so leave out names and logins.
 
 Not connected with or endorsed by ESPN, Sleeper or Obsidian. Sleeper's data is free for non-commercial use only. Dynasty
 player values come from [RosterAudit](https://rosteraudit.com). Theme credits are in
-[Settings and extras](https://github.com/witchykinkajou/Fantasy-Football-League-Historian/blob/main/docs/settings.md#colors-and-theme).
+[Settings and extras](docs/settings.md#colors-and-theme).
 MIT license.
