@@ -67,6 +67,12 @@ rule = "worst_record"
 # from = 2025               # optional seasons
 # through = 2026
 
+# Give the last playoff spots to the teams with the most points, whatever their record. With 6 playoff teams and 1 spot,
+# the 6th seed is the team with the most points outside the top 5. The standings follow it during the regular season.
+# After that the site uses your platform's own seeds, so set the bracket there to match.
+# [playoffs]
+# points_spots = 1
+
 # Without any, the site shows the pairs who have played the most.
 # [[rivalries]]
 # managers = ["Sam", "Alex & Jo"]

@@ -3,6 +3,18 @@
 Every version of the project, newest first. Each one is also on the
 [releases page](https://github.com/witchykinkajou/Fantasy-Football-League-Historian/releases).
 
+## 1.3.0
+
+Playoff spots that go to the most points.
+
+- Leagues that give their last playoff spots to the teams with the most points, whatever their record, can say so with
+  `points_spots` under `[playoffs]` in `league/league.toml`. The seeds follow it all through the regular season, and the
+  season page says who holds the spot.
+
+**If you already have a copy,** there's nothing you have to do unless your league has this rule.
+[Settings](https://github.com/witchykinkajou/Fantasy-Football-League-Historian/blob/main/docs/settings.md#playoff-spots-by-points)
+shows what to add.
+
 ## 1.2.0
 
 An easier setup, with a new guide and any name you like.

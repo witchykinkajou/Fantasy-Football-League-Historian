@@ -3,6 +3,8 @@
 The points go on top of the platform's scores, and results and records follow. Two things stay as the platform has them:
 a score the commissioner already changed, so nothing counts twice, and an earlier playoff game the points would turn
 around, because the team that moved on is the one that played the next round.
+
+A league can also give its last playoff spots to the teams with the most points. See points_spots.
 """
 from collections import Counter
 from statistics import median
@@ -163,3 +165,25 @@ def add_house_rules(season, league, done, rules):
         for n, t in enumerate(sorted(teams.values(), key=standing), 1):
             t["playoffSeed"] = n
     return sorted(used, key=lambda x: (x["week"], x["team"], x["player"], x["rule"])), skipped
+
+
+def points_spots(config, league, done):
+    """Give the last playoff spots to the teams with the most points outside the ones above them.
+
+    Returns how many spots that is. It's 0 once the regular season is over, because the platform's bracket has the teams
+    that really played by then, and the commissioner can have changed it by hand."""
+    spots = config.get("playoffs", {}).get("points_spots", 0)
+    if type(spots) is not int or spots < 0:
+        raise Problem("points_spots under [playoffs] has to be a whole number, like 1.")
+    sched = league["settings"]["scheduleSettings"]
+    field, last_week = sched.get("playoffTeamCount") or 0, max(sched["matchupPeriods"][str(sched["matchupPeriodCount"])])
+    if not spots or not field or league.get("chopped") or done >= last_week:
+        return 0
+    if spots > field:
+        raise Problem(f"points_spots under [playoffs] is {spots}, but only {field} teams make the playoffs.")
+    order = sorted(league["teams"], key=lambda t: t["playoffSeed"])
+    safe, rest = order[:field - spots], order[field - spots:]
+    wild = sorted(rest, key=lambda t: -t["record"]["overall"]["pointsFor"])[:spots]
+    for n, t in enumerate([*safe, *wild, *(t for t in rest if t not in wild)], 1):
+        t["playoffSeed"] = n
+    return spots

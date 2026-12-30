@@ -85,6 +85,19 @@ points = 100
 The points go into the scores, and wins, records and the title follow. A playoff game before the last round keeps its
 result, because the team that moved on is the one that played the next game.
 
+## Playoff spots by points
+
+Some leagues save the last playoff spot for the team with the most points, whatever its record. With six playoff teams, this
+gives the 6th seed to the highest scorer outside the top 5:
+
+```toml
+[playoffs]
+points_spots = 1
+```
+
+The standings follow it during the regular season. After that your site uses your platform's own seeds, so set the bracket
+there to match.
+
 ## Lore, last place and headlines
 
 You can also add league stories and punishments, decide how last place works, reword the headlines, and hide pages you don't
