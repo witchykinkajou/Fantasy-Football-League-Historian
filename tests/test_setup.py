@@ -75,6 +75,33 @@ def main():
         check("a refused form changes nothing", file.read_text() == before)
         refuses("a league Sleeper doesn't have", lambda: setup.look_up("sleeper", "1", get=lambda path: None))
 
+    # The Cloudflare project is named after the copy on GitHub, once
+    with tempfile.TemporaryDirectory() as tmp:
+        file, cloudflare, summary = (Path(tmp) / f for f in ("league.toml", "wrangler.jsonc", "summary.md"))
+        original = (ROOT / "wrangler.jsonc").read_text(encoding="utf-8")
+
+        def set_up(repository, again=False):
+            if not again:
+                file.unlink(missing_ok=True)
+                cloudflare.write_text(original, encoding="utf-8")
+            summary.unlink(missing_ok=True)
+            with redirect_stdout(StringIO()):
+                setup.main({"PLATFORM": "Sleeper", "LEAGUE_ID": "55", "GITHUB_REPOSITORY": repository, "GITHUB_STEP_SUMMARY": str(summary)},
+                           file, lambda *a: ("L", None), cloudflare)
+            return cloudflare.read_text(encoding="utf-8")
+        check("the site is named after the copy, and nothing else changes",
+              set_up("sam/sunday-legends") == original.replace('"name": "league-history"', '"name": "sunday-legends"') != original)
+        check("the setup run says which name to use", "`sunday-legends`" in summary.read_text(encoding="utf-8"))
+        check("running the form again keeps the site's name", '"name": "sunday-legends"' in set_up("sam/renamed", again=True))
+        check("a name Cloudflare wouldn't take is cleaned up", '"name": "the-big-league-2"' in set_up("sam/The_Big.League--2-"))
+        check("a very long name is cut to fit", f'"name": "{"a" * 63}"' in set_up("sam/" + "a" * 90))
+        check("the usual name still works", set_up("sam/league-history") == original)
+        file.unlink()
+        cloudflare.write_text(original.replace("league-history", "my-pick", 1), encoding="utf-8")
+        with redirect_stdout(StringIO()):
+            setup.main({"PLATFORM": "Sleeper", "LEAGUE_ID": "55", "GITHUB_REPOSITORY": "sam/other"}, file, lambda *a: ("L", None), cloudflare)
+        check("a name someone already picked stays", '"name": "my-pick"' in cloudflare.read_text(encoding="utf-8"))
+
     now, asked = espn.current_season(), []
 
     def ask(league_id, season, *rest):

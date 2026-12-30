@@ -15,7 +15,8 @@ You need a free [GitHub](https://github.com/signup) account and a free [Cloudfla
 account. Everything happens in your browser.
 
 **1. Make your copy.** At the top of this page, choose **Use this template**, then **Create a new repository**. Name it
-`league-history` and choose **Private**, because it will hold your league's names.
+whatever you like, in lowercase letters, numbers and dashes, because the name becomes part of your site's address. Choose
+**Private**, because it will hold your league's names.
 
 **2. Private ESPN leagues only: add your login.** Skip this for Sleeper, or if anyone can view your ESPN league.
 On a computer, sign in at espn.com and find the cookies named `espn_s2` and `SWID`. In Chrome, right-click the page and
@@ -28,7 +29,7 @@ Pick your platform and paste your league's ID or web address. It takes a few min
 found. ❌ means nothing was saved, and it says why.
 
 **4. Put it online.** In [Cloudflare](https://dash.cloudflare.com/?to=/:account/workers-and-pages), choose **Create
-application**, then **GitHub**, and pick your copy. Check that the project name is `league-history`, leave the other boxes
+application**, then **GitHub**, and pick your copy. Check that the project name matches your copy's name, leave the other boxes
 as they are, and choose **Save and Deploy**. You get an address ending in `workers.dev` to share with your league.
 
 The site asks search engines not to list it, but anyone with the link can open it.
