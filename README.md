@@ -1,148 +1,180 @@
 # Fantasy Football League Historian
 
-Turn your fantasy football league into its own history website: champions, all-time standings, Elo ratings and win odds,
-every score week by week, a points race, points left on the bench, schedule swaps, GOAT sliders, a skill radar for every
-manager, draft steals and busts, waiver pickups, luck, rivalries, trades and career pages.
+Turn your ESPN or Sleeper fantasy football league into its own history website.
 
-Each league runs its own copy, free, on its own Cloudflare account. Nobody else holds your league's data or logins.
+![The home page of a made-up league: this year's final, how everyone finished each season, and the latest scores](https://raw.githubusercontent.com/witchykinkajou/Fantasy-Football-League-Historian/main/docs/home.png)
 
-It works with ESPN and Sleeper leagues, and setup happens in your browser. What's in each version is on the
-[releases page](https://github.com/witchykinkajou/Fantasy-Football-League-Historian/releases).
+- **It's free.** You need a free GitHub account and a free Cloudflare account.
+- **There's no coding.** You set it up in your browser with a short form.
+- **It's yours.** Your league runs its own private copy. Nobody else holds your data or logins.
 
-## Add your league
+**[Set up your league](#set-up-your-league)** or **[see everything your site shows and does](#what-your-site-shows-and-does)**.
 
-You need a free [GitHub](https://github.com/signup) account and a free [Cloudflare](https://dash.cloudflare.com/sign-up)
-account. Everything happens in your browser.
+## Before you start
 
-**1. Make your copy.** At the top of this page, choose **Use this template**, then **Create a new repository**. Name it
-whatever you like, in lowercase letters, numbers and dashes, because the name becomes part of your site's address. Choose
-**Private**, because it will hold your league's names.
+Have these three things ready:
 
-**2. Private ESPN leagues only: add your login.** Skip this for Sleeper, or if anyone can view your ESPN league.
-On a computer, sign in at espn.com and find the cookies named `espn_s2` and `SWID`. In Chrome, right-click the page and
-choose Inspect, then Application, Cookies, `https://www.espn.com`. In your copy on GitHub, open **Settings**, **Secrets
-and variables**, **Actions**, and add two repository secrets named `ESPN_S2` and `SWID`. Treat them like a password.
-GitHub keeps them hidden, and they are only sent to ESPN.
+1. **A [GitHub account](https://github.com/signup).** It holds your copy and keeps it updated.
+2. **A [Cloudflare account](https://dash.cloudflare.com/sign-up).** It puts your site online.
+3. **Your league ID.** Here's where to find it:
 
-**3. Fill in the form.** In your copy, open the **Actions** tab, choose **1. Set up my league**, then **Run workflow**.
-Pick your platform and paste your league's ID or web address. It takes a few minutes. Open the finished run to see what it
-found. ❌ means nothing was saved, and it says why.
-
-**4. Put it online.** In [Cloudflare](https://dash.cloudflare.com/?to=/:account/workers-and-pages), choose **Create
-application**, then **GitHub**, and pick your copy. Check that the project name matches your copy's name, leave the other boxes
-as they are, and choose **Save and Deploy**. You get an address ending in `workers.dev` to share with your league.
-
-The site asks search engines not to list it, but anyone with the link can open it.
-
-### After that
-
-- **New scores show up on their own** every Tuesday and Thursday from September to January. A new season is added once your
-  league starts playing it. To update right away, run **2. Update my league** in the Actions tab.
-- **New pages and fixes arrive the same way.** Each update first gets this project's latest release, and the bottom of
-  every page says which one you have. Your settings, stats, photos and `wrangler.jsonc` are never touched, but edits you
-  make to any other file are replaced. To change the code yourself, or to stay on the version you have, add `auto_update = false` under `[league]` in `league/league.toml`.
-- **Visitors hear about it.** A small card in the sidebar announces what's new, a mark shows where it is, and the What's new
-  page in the League wiki keeps the list, next to the league's own headlines from the latest weeks. Each browser remembers
-  what it has seen, and a first visit announces nothing. To turn it off, add `"new"` to `hide` under `[pages]`, or set
-  `league_news = false` there to leave out only the headlines.
-- **Change names, colors, rivalries and more** by editing `league/league.toml` on GitHub with the pencil button. Saving it
-  updates the site. `league/league.example.toml` explains every setting.
-- **Pick a theme.** The palette button on the site switches between your league's colors and seven themes, and each visitor's
-  choice is their own. Sites start with Flexoki, or with your league's colors once you set them. To choose another, set `theme`
-  under `[colors]`. Managers keep their colors in all of them.
-- **Add your own house rules** in the same file. Any league can have them, such as 100 points when a quarterback makes a
-  tackle. The points go into the scores, and wins, records and the title follow. A playoff game before the last round keeps
-  its result, because the team that moved on is the one that played the next game.
-- **Add photos** by uploading them to `league/photos/`. `league/README.md` says how to name them.
-- **Share the link in your group chat.** Messages, Sleeper and most other chats show a card with the league's name,
-  your latest champion and everyone's finishes. It redraws itself with each update. Links you already sent may keep the
-  old picture.
-- **If an update fails,** GitHub emails you and the site stays as it was. For a private ESPN league, the usual reason is an
-  expired login, so repeat step 2.
-- **If you made your copy public,** GitHub turns off the weekly updates after 60 days without a change. Turn them back on
-  in the Actions tab.
-
-**About the Elo ratings:** 1500 is always your league's average, and someone rated 100 points higher has a 64% chance to win.
-Each week compares a manager's score with the whole league's, and their own game counts for a quarter of it, so a lucky schedule
-doesn't help much. The site works out how many players stayed on their rosters between seasons, so ratings carry over more in
-dynasty and keeper leagues than in redraft ones. Chopped leagues use the weekly scores alone. `scripts/elo.py` has the details.
-
-**On Sleeper:** redraft, keeper, dynasty and chopped (guillotine) leagues work, including ones that also play the weekly
-median. Names start out as Sleeper usernames, and managers get their Sleeper profile pictures. Sleeper sometimes rescores old games without updating its
-standings, so `check.py` may note small differences. Sleeper's data is free for non-commercial use only.
-
-**In dynasty leagues,** the draft room grades only the rookie drafts, not the startup draft. It compares the order a player
-was drafted at his position with where his value ranks today among the players drafted with him. Values come from real
-trades, by [RosterAudit](https://rosteraudit.com), and each update gets new ones. Sleeper says which leagues are dynasty
-leagues. On ESPN, set `dynasty = true` under `[league]` in `league/league.toml`.
-
-### The press box
-
-An optional page where anyone in the league can send in power rankings, recaps and trash talk, and an editor approves
-them. To turn it on:
-
-1. In Cloudflare, under **Storage & databases**, open **D1** and create a database named `league-history-posts`. In its
-   **Console**, paste in everything from `migrations/0001_posts.sql` and run it. Copy the database's ID.
-2. In your copy on GitHub, edit `wrangler.jsonc`: take the slashes off the last two lines and paste in the ID.
-3. In `league/league.toml`, add `[pages]` on its own line at the end, then `press_box = true` below it.
-4. In Cloudflare, open the project's **Settings**, then **Variables and Secrets**, and add a secret named `ADMIN_KEY`. It's
-   the editor's passphrase, so use 12 characters or more.
-
-## On your own computer
-
-You need [uv](https://docs.astral.sh/uv/). This builds the demo league, which is made up, down to the players. Then open
-`dist/index.html`.
-
-```
-uv run scripts/build.py
-```
-
-For your own league, copy `league/league.example.toml` to `league/league.toml` and fill it in. A private ESPN league also
-needs `.env.example` copied to `.env`, with the two cookies from step 2. Git ignores that file. Then:
-
-```
-uv run scripts/update.py    # download, check, work out the stats and build
-npx wrangler deploy         # put it online, with Node.js installed
-```
-
-`update.py` runs `pull.py`, `check.py`, `stats.py` and `build.py` in order, and each also runs alone.
-
-## How it fits together
-
-| Folder | What's in it |
+| Where you play | Where the ID is |
 | --- | --- |
-| `league/` | Your settings, stats and photos. The only folder you change |
-| `demo/` | The made-up league shown until yours is set up |
-| `site/` | The pages |
-| `scripts/` | Download, check, work out stats, build. `demo.py` makes up a league |
-| `src/`, `migrations/` | Sends the home page with its link preview, and runs the press box |
-| `.github/workflows/` | The setup form, the weekly update, and this project's own tests |
-| `tests/` | Made-up leagues of many shapes, run through everything |
+| Sleeper app | Open your league, then **League Settings**, then **General League Settings**. **Copy League ID** is at the bottom. |
+| Sleeper on the web | Open your league. It's the long number in the address. |
+| ESPN app | Open your league, then the **League** tab, then **League Info**. |
+| ESPN on the web | Open your league. It's the number after `leagueId=` in the address. |
 
-Run the tests with `uv run tests/test_leagues.py`, `uv run tests/test_sleeper.py`, `uv run tests/test_setup.py`,
-`uv run tests/test_latest.py` and `uv run tests/test_elo.py`.
+**Which leagues work:** redraft, keeper, dynasty and chopped (guillotine). Sleeper brings in every season on its own. ESPN
+goes back to 2018. A brand new league has to play its first game before you set it up.
 
-When you add something league members would notice, give it an entry at the top of `site/new.js`, in the same change.
+<a name="add-your-league"></a>
 
-### Versions and releases
+## Set up your league
 
-Copies only get released versions. Changes merged to `main` wait there until the next one.
+Sleeper and public ESPN leagues take three steps. Private ESPN leagues have one more, and it needs a computer.
 
-- **With each change,** add a line under `## Next` at the top of the versions in `CHANGELOG.md`. Start that section if it
-  isn't there.
-- **To release,** rename `## Next` to the new number and put the same number in `scripts/version.txt`. Once that's on `main`
-  and passes every test, GitHub makes the release with those notes and moves the `release` branch, where copies get their
-  updates.
-- **Picking the number:** the last one goes up for fixes (1.0.1), the middle one for anything new (1.1.0), and the first one
-  when people with a copy have to do something themselves (2.0.0).
+### Step 1. Make your copy on GitHub
 
-The themes in `site/themes.toml` follow the colors of community themes for Obsidian: [Minimal](https://github.com/kepano/obsidian-minimal),
-[Things](https://github.com/colineckert/obsidian-things), [Catppuccin](https://github.com/catppuccin/obsidian),
-[Rosé Pine](https://github.com/sspaeti/obsidian_rose_pine), [Everforest](https://github.com/0xglitchbyte/obsidian_everforest),
-[Flexoki](https://github.com/kepano/flexoki-obsidian) and [Tokyo Night](https://github.com/tcmmichaelb139/obsidian-tokyonight).
+1. At the top of [this project's page](https://github.com/witchykinkajou/Fantasy-Football-League-Historian), choose
+   **Use this template**, then **Create a new repository**.
+2. Name it whatever you want, in lowercase letters, numbers and dashes, like `sunday-legends`. The name becomes part of
+   your site's address.
+3. Choose **Private**, because your copy will hold your league's names. Leave **Include all branches** off.
+4. Choose **Create repository**.
 
-Not connected with or endorsed by ESPN, Sleeper or Obsidian.
+✅ **It worked if** you're looking at your own copy, with your username at the top of the page.
 
-## License
+### Step 2. Add your ESPN login (private ESPN leagues only)
 
-MIT
+**On Sleeper, or in an ESPN league anyone can view? Skip to step 3.**
+
+ESPN only shows a private league to its members, so your copy needs two cookies from your ESPN login. Do this part on a
+computer, in Chrome:
+
+1. Sign in at [espn.com](https://www.espn.com).
+2. Right-click the page and choose **Inspect**.
+3. Open the **Application** tab. If you don't see it, it's behind the **»** arrows.
+4. On the left, open **Cookies**, then `https://www.espn.com`.
+5. Find `espn_s2` and `SWID`. You'll copy the value of each one.
+
+Then save both in your copy on GitHub:
+
+1. Open **Settings**, then **Secrets and variables**, then **Actions**.
+2. Choose **New repository secret**. Name it `ESPN_S2`, paste in the value of `espn_s2`, and save it.
+3. Do it again for the second one. Name it `SWID` and paste in the value of `SWID`.
+
+Treat these like a password. GitHub keeps them hidden, and they're only sent to ESPN.
+
+✅ **It worked if** `ESPN_S2` and `SWID` are both in the list of secrets.
+
+### Step 3. Tell it about your league
+
+1. In your copy, open the **Actions** tab.
+2. Choose **1. Set up my league** on the left, then **Run workflow**.
+3. Fill in the form. Most people only need the first two boxes:
+
+| Box | What to put in it |
+| --- | --- |
+| Where is your league? | Sleeper or ESPN |
+| League ID | The number you found earlier, or your league's web address |
+| League name | Leave it empty to use the name on Sleeper or ESPN |
+| First season | ESPN only. Leave it empty to get every season back to 2018 |
+| Your site's address | Leave it empty |
+| My copy is public | Leave it unticked if you chose Private in step 1 |
+
+4. Choose the green **Run workflow** button. It takes a few minutes.
+
+✅ **It worked if** the run has a green check mark. Open it to see what it found. If you see ❌, the run says why.
+Fix that and run it again.
+
+### Step 4. Put it online with Cloudflare
+
+1. In Cloudflare, open [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages) and choose
+   **Create application**.
+2. Choose **GitHub**, sign in if it asks, and pick your copy.
+3. Check that the project name matches your copy's name. Step 3 already set up your copy to expect it. Leave the other
+   boxes as they are.
+4. Choose **Save and Deploy**.
+
+✅ **It worked if** your new address, ending in `workers.dev`, opens and shows your league.
+
+## Share it and make it yours
+
+Send the link to your group chat. Most chats show a card with your league's name, your latest champion and everyone's
+finishes. Anyone with the link can open your site, but it asks search engines not to list it.
+
+Most changes happen in one file. In your copy on GitHub, open `league/league.toml`, choose the pencil button, make your
+change and save it. Your site updates on its own a few minutes later.
+
+These are the four things to change first:
+
+- **[Names](https://github.com/witchykinkajou/Fantasy-Football-League-Historian/blob/main/docs/settings.md#names):**
+  swap usernames for real ones, or show when a team changed hands.
+- **[Colors and theme](https://github.com/witchykinkajou/Fantasy-Football-League-Historian/blob/main/docs/settings.md#colors-and-theme):**
+  use your league's colors or one of seven themes.
+- **[Photos](https://github.com/witchykinkajou/Fantasy-Football-League-Historian/blob/main/docs/settings.md#photos):**
+  upload one for each manager.
+- **[Rivalries](https://github.com/witchykinkajou/Fantasy-Football-League-Historian/blob/main/docs/settings.md#rivalries):**
+  pick the pairs and tell the story.
+
+## What happens after setup
+
+- **New scores show up on their own** every Tuesday and Thursday, September to January. A new season gets added once your
+  league starts playing it.
+- **New features and fixes arrive the same way.** Your settings, stats and photos stay as they are.
+- **To update right now,** open the **Actions** tab in your copy, choose **2. Update my league**, then **Run workflow**.
+
+## If something goes wrong
+
+| What you see | How to fix it |
+| --- | --- |
+| The setup run shows ❌ | Open the run. It says what to fix. The usual reasons are a wrong league ID, or a private ESPN league without step 2. |
+| Your site shows a league you don't know | That's the made-up demo league. Run step 3 again, and wait for the green check mark. |
+| Cloudflare's build fails because of the name | Open `wrangler.jsonc` in your copy and set `name` to the project name you see in Cloudflare. |
+| GitHub emails you that an update failed | Your site stays as it was. Open the run to see why. On a private ESPN league it's usually an expired login, so get new cookies and update both secrets from step 2. |
+| Updates stopped, and your copy is public | GitHub turns off scheduled updates on public copies after 60 days without a change. Turn them back on in the **Actions** tab. |
+
+Still stuck? [Open an issue](https://github.com/witchykinkajou/Fantasy-Football-League-Historian/issues) and say which step
+you're on. Issues are public, so leave out names and logins.
+
+## More
+
+- **[Settings and extras](https://github.com/witchykinkajou/Fantasy-Football-League-Historian/blob/main/docs/settings.md):**
+  house rules, themes, how the Elo ratings and dynasty draft grades work, and how to turn off updates.
+- **[The press box](https://github.com/witchykinkajou/Fantasy-Football-League-Historian/blob/main/docs/press-box.md):**
+  an optional page where your league sends in posts.
+- **[For developers](https://github.com/witchykinkajou/Fantasy-Football-League-Historian/blob/main/docs/developers.md):**
+  run it on your own computer, see how it fits together, and make a release.
+- **[Releases](https://github.com/witchykinkajou/Fantasy-Football-League-Historian/releases):** what's new in each version.
+
+## What your site shows and does
+
+**What it shows**
+
+- **This season:** standings, power rankings, win odds for the next games, a points race you can play week by week, and
+  the points each manager left on the bench. Chopped leagues get survival boards.
+- **All time:** champions, all-time standings, playoffs, Elo ratings, and a page for every season.
+- **Every weekly score:** a wall of all of them, plus schedule swaps that show how you'd have done with someone else's
+  schedule.
+- **Managers:** a career page and a skill radar for each one, rivalries, luck, and GOAT sliders to settle who's the best
+  ever.
+- **Moves:** draft steals and busts, waiver pickups and trades. Dynasty leagues get rookie draft grades based on what
+  players are worth today.
+- **League lore:** your own stories and punishments, and an optional press box for posts from members.
+
+**What it does**
+
+- Updates scores on its own every Tuesday and Thursday in the season.
+- Counts your house rules, like 100 points for a quarterback's tackle, in scores, records and titles.
+- Shows a picture card when you share the link in a group chat.
+- Lets each visitor pick a theme, in light or dark.
+- Tells visitors what's new, with headlines from your league.
+- Works on phones and computers.
+
+---
+
+Not connected with or endorsed by ESPN, Sleeper or Obsidian. Sleeper's data is free for non-commercial use only. Dynasty
+player values come from [RosterAudit](https://rosteraudit.com). Theme credits are in
+[Settings and extras](https://github.com/witchykinkajou/Fantasy-Football-League-Historian/blob/main/docs/settings.md#colors-and-theme).
+MIT license.

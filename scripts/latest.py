@@ -19,7 +19,7 @@ PROJECT = "witchykinkajou/Fantasy-Football-League-Historian"
 FROM = os.environ.get("PROJECT_URL") or f"https://github.com/{PROJECT}"
 # This branch moves to each new version once it has passed every test
 BRANCH = "release"
-THEIRS = ["site", "scripts", "src", "migrations", "demo", "tests", "README.md", "CHANGELOG.md", "LICENSE", ".gitignore", ".env.example",
+THEIRS = ["site", "scripts", "src", "migrations", "demo", "tests", "docs", "README.md", "CHANGELOG.md", "LICENSE", ".gitignore", ".env.example",
           "league/README.md", "league/league.example.toml"]
 BY_HAND = ".github/workflows"
 NOT_FOR_COPIES = [".github/workflows/test.yml"]  # only runs in the project itself
